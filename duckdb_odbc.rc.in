@@ -1,0 +1,27 @@
+#define UNICODE
+#define _UNICODE
+#include <windows.h>
+
+1 VERSIONINFO
+FILEVERSION     ${DUCKDB_WIN_COMMA_VERSiON}
+PRODUCTVERSION  ${DUCKDB_WIN_COMMA_VERSiON}
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904E4"
+        BEGIN
+            VALUE "CompanyName", "Datasparc"
+            VALUE "FileDescription", "Datasparc ODBC-JDBC Bridge"
+            VALUE "FileVersion", "${DUCKDB_WIN_DOT_VERSiON}"
+            VALUE "InternalName", "datasparc_odbc_jdbc_bridge.dll"
+            VALUE "LegalCopyright", "Datasparc"
+            VALUE "OriginalFilename", "datasparc_odbc_jdbc_bridge.dll"
+            VALUE "ProductName", "Datasparc ODBC-JDBC Bridge"
+            VALUE "ProductVersion", "${DUCKDB_WIN_DOT_VERSiON}"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04E4
+    END
+END
