@@ -1,0 +1,70 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/main/pending_query_result.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/main/query_result.hpp"
+#include "sparcdb/common/enums/pending_execution_result.hpp"
+#include "sparcdb/execution/executor.hpp"
+
+namespace sparcdb {
+class ClientContext;
+class ClientContextLock;
+class PreparedStatementData;
+
+class PendingQueryResult : public BaseQueryResult {
+	friend class ClientContext;
+
+public:
+	static constexpr const QueryResultType TYPE = QueryResultType::PENDING_RESULT;
+
+public:
+	SPARCDB_API PendingQueryResult(shared_ptr<ClientContext> context, PreparedStatementData &statement,
+	                              vector<LogicalType> types, bool allow_stream_result);
+	SPARCDB_API explicit PendingQueryResult(ErrorData error_message);
+	SPARCDB_API ~PendingQueryResult() override;
+	SPARCDB_API bool AllowStreamResult() const;
+	PendingQueryResult(const PendingQueryResult &) = delete;
+	PendingQueryResult &operator=(const PendingQueryResult &) = delete;
+
+public:
+	//! Executes a single task within the query, returning whether or not the query is ready.
+	//! If this returns RESULT_READY, the Execute function can be called to obtain a pointer to the result.
+	//! If this returns RESULT_NOT_READY, the ExecuteTask function should be called again.
+	//! If this returns EXECUTION_ERROR, an error occurred during execution.
+	//! If this returns NO_TASKS_AVAILABLE, this means currently no meaningful work can be done by the current executor,
+	//!	    but tasks may become available in the future.
+	//! The error message can be obtained by calling GetError() on the PendingQueryResult.
+	SPARCDB_API PendingExecutionResult ExecuteTask();
+	SPARCDB_API PendingExecutionResult CheckPulse();
+	//! Halt execution of the thread until a Task is ready to be executed (use with caution)
+	void WaitForTask();
+
+	//! Returns the result of the query as an actual query result.
+	//! This returns (mostly) instantly if ExecuteTask has been called until RESULT_READY was returned.
+	SPARCDB_API unique_ptr<QueryResult> Execute();
+
+	SPARCDB_API void Close();
+
+	//! Function to determine whether execution is considered finished
+	SPARCDB_API static bool IsResultReady(PendingExecutionResult result);
+	SPARCDB_API static bool IsExecutionFinished(PendingExecutionResult result);
+
+private:
+	shared_ptr<ClientContext> context;
+	bool allow_stream_result;
+
+private:
+	void CheckExecutableInternal(ClientContextLock &lock);
+
+	PendingExecutionResult ExecuteTaskInternal(ClientContextLock &lock);
+	unique_ptr<QueryResult> ExecuteInternal(ClientContextLock &lock);
+	unique_ptr<ClientContextLock> LockContext();
+};
+
+} // namespace sparcdb

@@ -1,0 +1,23 @@
+#include "sparcdb/parser/expression/default_expression.hpp"
+
+#include "sparcdb/common/exception.hpp"
+
+#include "sparcdb/common/serializer/serializer.hpp"
+#include "sparcdb/common/serializer/deserializer.hpp"
+
+namespace sparcdb {
+
+DefaultExpression::DefaultExpression() : ParsedExpression(ExpressionType::VALUE_DEFAULT, ExpressionClass::DEFAULT) {
+}
+
+string DefaultExpression::ToString() const {
+	return "DEFAULT";
+}
+
+unique_ptr<ParsedExpression> DefaultExpression::Copy() const {
+	auto copy = make_uniq<DefaultExpression>();
+	copy->CopyProperties(*this);
+	return std::move(copy);
+}
+
+} // namespace sparcdb

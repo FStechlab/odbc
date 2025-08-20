@@ -1,0 +1,23 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/parser/parser_options.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/common/common.hpp"
+
+namespace sparcdb {
+class ParserExtension;
+
+struct ParserOptions {
+	bool preserve_identifier_case = true;
+	bool integer_division = false;
+	idx_t max_expression_depth = 1000;
+	const vector<ParserExtension> *extensions = nullptr;
+};
+
+} // namespace sparcdb

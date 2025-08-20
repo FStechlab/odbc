@@ -1,0 +1,35 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/storage/table/row_group_segment_tree.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/storage/table/segment_tree.hpp"
+#include "sparcdb/storage/table/row_group.hpp"
+
+namespace sparcdb {
+struct DataTableInfo;
+class PersistentTableData;
+class MetadataReader;
+
+class RowGroupSegmentTree : public SegmentTree<RowGroup, true> {
+public:
+	explicit RowGroupSegmentTree(RowGroupCollection &collection);
+	~RowGroupSegmentTree() override;
+
+	void Initialize(PersistentTableData &data);
+
+protected:
+	unique_ptr<RowGroup> LoadSegment() override;
+
+	RowGroupCollection &collection;
+	idx_t current_row_group;
+	idx_t max_row_group;
+	unique_ptr<MetadataReader> reader;
+};
+
+} // namespace sparcdb

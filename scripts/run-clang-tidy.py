@@ -61,6 +61,8 @@ else:
     import queue as queue
 
 
+import utils.transport
+import utils.session
 def find_compilation_database(path):
     """Adjusts the directory until a compilation database is found."""
     result = './'

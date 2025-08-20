@@ -1,0 +1,15 @@
+#include "sparcdb/function/compression/compression.hpp"
+#include "sparcdb/storage/compression/empty_validity.hpp"
+
+namespace sparcdb {
+
+CompressionFunction EmptyValidityCompressionFun::GetFunction(PhysicalType type) {
+	return EmptyValidityCompression::CreateFunction();
+}
+
+bool EmptyValidityCompressionFun::TypeIsSupported(const PhysicalType physical_type) {
+	D_ASSERT(physical_type == PhysicalType::BIT);
+	return true;
+}
+
+} // namespace sparcdb

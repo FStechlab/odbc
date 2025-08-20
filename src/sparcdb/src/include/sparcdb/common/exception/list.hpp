@@ -1,0 +1,6 @@
+#include "sparcdb/common/exception/binder_exception.hpp"
+#include "sparcdb/common/exception/catalog_exception.hpp"
+#include "sparcdb/common/exception/conversion_exception.hpp"
+#include "sparcdb/common/exception/http_exception.hpp"
+#include "sparcdb/common/exception/parser_exception.hpp"
+#include "sparcdb/common/exception/transaction_exception.hpp"

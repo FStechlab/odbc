@@ -1,0 +1,45 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/parallel/executor_task.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/parallel/task.hpp"
+#include "sparcdb/common/optional_ptr.hpp"
+
+namespace sparcdb {
+class Event;
+class PhysicalOperator;
+class ThreadContext;
+
+//! Execute a task within an executor, including exception handling
+//! This should be used within queries
+class ExecutorTask : public Task {
+public:
+	ExecutorTask(Executor &executor, shared_ptr<Event> event);
+	ExecutorTask(ClientContext &context, shared_ptr<Event> event, const PhysicalOperator &op);
+	~ExecutorTask() override;
+
+public:
+	void Deschedule() override;
+	void Reschedule() override;
+
+public:
+	Executor &executor;
+	shared_ptr<Event> event;
+	unique_ptr<ThreadContext> thread_context;
+	optional_ptr<const PhysicalOperator> op;
+
+private:
+	ClientContext &context;
+
+public:
+	virtual TaskExecutionResult ExecuteTask(TaskExecutionMode mode) = 0;
+	TaskExecutionResult Execute(TaskExecutionMode mode) override;
+};
+
+} // namespace sparcdb

@@ -1,0 +1,38 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/main/relation/table_relation.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/main/relation.hpp"
+#include "sparcdb/main/table_description.hpp"
+
+namespace sparcdb {
+
+class TableRelation : public Relation {
+public:
+	TableRelation(const shared_ptr<ClientContext> &context, unique_ptr<TableDescription> description);
+	TableRelation(const shared_ptr<RelationContextWrapper> &context, unique_ptr<TableDescription> description);
+
+	unique_ptr<TableDescription> description;
+
+public:
+	unique_ptr<QueryNode> GetQueryNode() override;
+
+	const vector<ColumnDefinition> &Columns() override;
+	string ToString(idx_t depth) override;
+	string GetAlias() override;
+
+	unique_ptr<TableRef> GetTableRef() override;
+
+	void Update(const string &update, const string &condition = string()) override;
+	void Update(vector<string> column_names, vector<unique_ptr<ParsedExpression>> &&update,
+	            unique_ptr<ParsedExpression> condition = nullptr) override;
+	void Delete(const string &condition = string()) override;
+};
+
+} // namespace sparcdb

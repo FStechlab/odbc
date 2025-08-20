@@ -1,0 +1,5 @@
+#include "sparcdb/function/table/read_csv.hpp"
+#include "sparcdb/function/table/system_functions.hpp"
+#include "sparcdb/function/table/range.hpp"
+#include "sparcdb/function/table/summary.hpp"
+#include "sparcdb/function/table/files.hpp"

@@ -1,0 +1,56 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/common/dl.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/common/windows.hpp"
+#include "sparcdb/common/local_file_system.hpp"
+#include "sparcdb/common/windows_util.hpp"
+
+#ifndef _WIN32
+#include <dlfcn.h>
+#else
+#define RTLD_NOW   0
+#define RTLD_LOCAL 0
+#endif
+
+namespace sparcdb {
+
+#ifdef _WIN32
+
+inline void *dlopen(const char *file, int mode) {
+	if (!file) {
+		return (void *)GetModuleHandle(nullptr);
+	}
+	auto fpath = WindowsUtil::UTF8ToUnicode(file);
+	return (void *)LoadLibraryW(fpath.c_str());
+}
+
+inline void *dlsym(void *handle, const char *name) {
+	D_ASSERT(handle);
+	return (void *)GetProcAddress((HINSTANCE)handle, name);
+}
+
+inline std::string GetDLError(void) {
+	return LocalFileSystem::GetLastErrorAsString();
+}
+
+inline void dlclose(void *handle) {
+	D_ASSERT(handle);
+	FreeLibrary((HINSTANCE)handle);
+}
+
+#else
+
+inline std::string GetDLError(void) {
+	return dlerror();
+}
+
+#endif
+
+} // namespace sparcdb

@@ -1,0 +1,210 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/main/query_result.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/common/enums/statement_type.hpp"
+#include "sparcdb/common/types/data_chunk.hpp"
+#include "sparcdb/common/winapi.hpp"
+#include "sparcdb/common/error_data.hpp"
+#include "sparcdb/main/client_properties.hpp"
+
+namespace sparcdb {
+struct BoxRendererConfig;
+
+enum class QueryResultType : uint8_t { MATERIALIZED_RESULT, STREAM_RESULT, PENDING_RESULT, ARROW_RESULT };
+
+class BaseQueryResult {
+public:
+	//! Creates a successful query result with the specified names and types
+	SPARCDB_API BaseQueryResult(QueryResultType type, StatementType statement_type, StatementProperties properties,
+	                           vector<LogicalType> types, vector<string> names);
+	//! Creates an unsuccessful query result with error condition
+	SPARCDB_API BaseQueryResult(QueryResultType type, ErrorData error);
+	SPARCDB_API virtual ~BaseQueryResult();
+
+	//! The type of the result (MATERIALIZED or STREAMING)
+	QueryResultType type;
+	//! The type of the statement that created this result
+	StatementType statement_type;
+	//! Properties of the statement
+	StatementProperties properties;
+	//! The SQL types of the result
+	vector<LogicalType> types;
+	//! The names of the result
+	vector<string> names;
+
+public:
+	[[noreturn]] SPARCDB_API void ThrowError(const string &prepended_message = "") const;
+	SPARCDB_API void SetError(ErrorData error);
+	SPARCDB_API bool HasError() const;
+	SPARCDB_API const ExceptionType &GetErrorType() const;
+	SPARCDB_API const std::string &GetError();
+	SPARCDB_API ErrorData &GetErrorObject();
+	SPARCDB_API idx_t ColumnCount();
+
+protected:
+	//! Whether or not execution was successful
+	bool success;
+	//! The error (in case execution was not successful)
+	ErrorData error;
+};
+
+//! The QueryResult object holds the result of a query. It can either be a MaterializedQueryResult, in which case the
+//! result contains the entire result set, or a StreamQueryResult in which case the Fetch method can be called to
+//! incrementally fetch data from the database.
+class QueryResult : public BaseQueryResult {
+public:
+	//! Creates a successful query result with the specified names and types
+	SPARCDB_API QueryResult(QueryResultType type, StatementType statement_type, StatementProperties properties,
+	                       vector<LogicalType> types, vector<string> names, ClientProperties client_properties);
+	//! Creates an unsuccessful query result with error condition
+	SPARCDB_API QueryResult(QueryResultType type, ErrorData error);
+	SPARCDB_API ~QueryResult() override;
+
+	//! Properties from the client context
+	ClientProperties client_properties;
+	//! The next result (if any)
+	unique_ptr<QueryResult> next;
+
+public:
+	template <class TARGET>
+	TARGET &Cast() {
+		if (type != TARGET::TYPE) {
+			throw InternalException("Failed to cast query result to type - query result type mismatch");
+		}
+		return reinterpret_cast<TARGET &>(*this);
+	}
+
+	template <class TARGET>
+	const TARGET &Cast() const {
+		if (type != TARGET::TYPE) {
+			throw InternalException("Failed to cast query result to type - query result type mismatch");
+		}
+		return reinterpret_cast<const TARGET &>(*this);
+	}
+
+public:
+	//! Deduplicate column names for interop with external libraries
+	static void DeduplicateColumns(vector<string> &names);
+
+public:
+	//! Returns the name of the column for the given index
+	SPARCDB_API const string &ColumnName(idx_t index) const;
+	//! Fetches a DataChunk of normalized (flat) vectors from the query result.
+	//! Returns nullptr if there are no more results to fetch.
+	SPARCDB_API virtual unique_ptr<DataChunk> Fetch();
+	//! Fetches a DataChunk from the query result. The vectors are not normalized and hence any vector types can be
+	//! returned.
+	SPARCDB_API virtual unique_ptr<DataChunk> FetchRaw() = 0;
+	//! Converts the QueryResult to a string
+	SPARCDB_API virtual string ToString() = 0;
+	//! Converts the QueryResult to a box-rendered string
+	SPARCDB_API virtual string ToBox(ClientContext &context, const BoxRendererConfig &config);
+	//! Prints the QueryResult to the console
+	SPARCDB_API void Print();
+	//! Returns true if the two results are identical; false otherwise. Note that this method is destructive; it calls
+	//! Fetch() until both results are exhausted. The data in the results will be lost.
+	SPARCDB_API bool Equals(QueryResult &other);
+
+	bool TryFetch(unique_ptr<DataChunk> &result, ErrorData &error) {
+		try {
+			result = Fetch();
+			return success;
+		} catch (std::exception &ex) {
+			error = ErrorData(ex);
+			return false;
+		} catch (...) {
+			error = ErrorData("Unknown error in Fetch");
+			return false;
+		}
+	}
+
+private:
+	class QueryResultIterator;
+	class QueryResultRow {
+	public:
+		explicit QueryResultRow(QueryResultIterator &iterator_p, idx_t row_idx) : iterator(iterator_p), row(0) {
+		}
+
+		QueryResultIterator &iterator;
+		idx_t row;
+
+		bool IsNull(idx_t col_idx) const {
+			return iterator.chunk->GetValue(col_idx, row).IsNull();
+		}
+		template <class T>
+		T GetValue(idx_t col_idx) const {
+			return iterator.chunk->GetValue(col_idx, row).GetValue<T>();
+		}
+	};
+	//! The row-based query result iterator. Invoking the
+	class QueryResultIterator {
+	public:
+		explicit QueryResultIterator(optional_ptr<QueryResult> result_p)
+		    : current_row(*this, 0), result(result_p), base_row(0) {
+			if (result) {
+				chunk = shared_ptr<DataChunk>(result->Fetch().release());
+				if (!chunk) {
+					result = nullptr;
+				}
+			}
+		}
+
+		QueryResultRow current_row;
+		shared_ptr<DataChunk> chunk;
+		optional_ptr<QueryResult> result;
+		idx_t base_row;
+
+	public:
+		void Next() {
+			if (!chunk) {
+				return;
+			}
+			current_row.row++;
+			if (current_row.row >= chunk->size()) {
+				base_row += chunk->size();
+				chunk = shared_ptr<DataChunk>(result->Fetch().release());
+				current_row.row = 0;
+				if (!chunk || chunk->size() == 0) {
+					// exhausted all rows
+					base_row = 0;
+					result = nullptr;
+					chunk.reset();
+				}
+			}
+		}
+
+		QueryResultIterator &operator++() {
+			Next();
+			return *this;
+		}
+		bool operator!=(const QueryResultIterator &other) const {
+			return result != other.result || base_row != other.base_row || current_row.row != other.current_row.row;
+		}
+		const QueryResultRow &operator*() const {
+			return current_row;
+		}
+	};
+
+public:
+	QueryResultIterator begin() { // NOLINT: match stl API
+		return QueryResultIterator(this);
+	}
+	QueryResultIterator end() { // NOLINT: match stl API
+		return QueryResultIterator(nullptr);
+	}
+
+protected:
+	SPARCDB_API string HeaderToString();
+
+private:
+	QueryResult(const QueryResult &) = delete;
+};
+
+} // namespace sparcdb

@@ -1,0 +1,59 @@
+//===----------------------------------------------------------------------===//
+//                         SparcDB
+//
+// sparcdb/storage/buffer/buffer_handle.hpp
+//
+//
+//===----------------------------------------------------------------------===//
+
+#pragma once
+
+#include "sparcdb/storage/storage_info.hpp"
+#include "sparcdb/common/file_buffer.hpp"
+
+namespace sparcdb {
+class BlockHandle;
+class FileBuffer;
+
+class BufferHandle {
+public:
+	SPARCDB_API BufferHandle();
+	SPARCDB_API explicit BufferHandle(shared_ptr<BlockHandle> handle, optional_ptr<FileBuffer> node);
+	SPARCDB_API ~BufferHandle();
+	// disable copy constructors
+	BufferHandle(const BufferHandle &other) = delete;
+	BufferHandle &operator=(const BufferHandle &) = delete;
+	//! enable move constructors
+	SPARCDB_API BufferHandle(BufferHandle &&other) noexcept;
+	SPARCDB_API BufferHandle &operator=(BufferHandle &&) noexcept;
+
+public:
+	//! Returns whether or not the BufferHandle is valid.
+	SPARCDB_API bool IsValid() const;
+	//! Returns a pointer to the buffer data. Handle must be valid.
+	inline data_ptr_t Ptr() const {
+		D_ASSERT(IsValid());
+		return node->buffer;
+	}
+	//! Returns a pointer to the buffer data. Handle must be valid.
+	inline data_ptr_t Ptr() {
+		D_ASSERT(IsValid());
+		return node->buffer;
+	}
+	//! Gets the underlying file buffer. Handle must be valid.
+	SPARCDB_API FileBuffer &GetFileBuffer();
+	//! Destroys the buffer handle
+	SPARCDB_API void Destroy();
+
+	const shared_ptr<BlockHandle> &GetBlockHandle() const {
+		return handle;
+	}
+
+private:
+	//! The block handle
+	shared_ptr<BlockHandle> handle;
+	//! The managed buffer node
+	optional_ptr<FileBuffer> node;
+};
+
+} // namespace sparcdb
