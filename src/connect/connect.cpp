@@ -1,7 +1,7 @@
 #include "connect.hpp"
-#include "duckdb/main/db_instance_cache.hpp"
+#include "sparcdb/main/db_instance_cache.hpp"
 #include "debug_segv.hpp"
-#include "duckdb/common/virtual_file_system.hpp"
+#include "sparcdb/common/virtual_file_system.hpp"
 #include "jdbc_bridge.hpp"
 #include <iostream>
 #include <fstream>
@@ -12,14 +12,14 @@
 #include <windows.h>
 #endif
 
-using namespace duckdb;
+using namespace sparcdb;
 
 //! The database instance cache, used so that multiple connections to the same file point to the same database object
 DBInstanceCache instance_cache;
 
 const std::vector<std::string> Connect::IGNORE_KEYS = {
     "driver",             // can be used by any client connecting without DSN
-    "trusted_connection", // set by Power Query Connector by MotherDuck
+    "trusted_connection", // set by Power Query Connector by MotherSparc
     // Note: uid and pwd removed from ignore list so we can use them for JDBC authentication
 };
 
@@ -142,14 +142,14 @@ SQLRETURN Connect::ReadFromIniFile() {
 	return SQL_SUCCESS;
 }
 
-static void NormalizeWindowsPathSeparators(case_insensitive_map_t<duckdb::Value> &config_map,
+static void NormalizeWindowsPathSeparators(case_insensitive_map_t<sparcdb::Value> &config_map,
                                            const std::string &option_name) {
 	auto it = config_map.find(option_name);
 	if (it == config_map.end()) {
 		return;
 	}
 	auto value_str = it->second.GetValue<std::string>();
-	auto value_str_norm = duckdb::StringUtil::Replace(value_str, "\\", "/");
+	auto value_str_norm = sparcdb::StringUtil::Replace(value_str, "\\", "/");
 	config_map.erase(option_name);
 	config_map.emplace(option_name, std::move(value_str_norm));
 }
@@ -271,7 +271,7 @@ SQLRETURN Connect::SetConnection() {
     // Store JDBC bridge in connection handle
     dbc->jdbc_bridge = std::move(jdbc_bridge);
 
-    // Pure JDBC mode: do not create a DuckDB fallback connection
+    // Pure JDBC mode: do not create a SparcDB fallback connection
 	return SQL_SUCCESS;
 }
 
@@ -296,5 +296,5 @@ Connect::Connect(OdbcHandleDbc *dbc_p, string input_str_p) : dbc(dbc_p), input_s
 
 	// Required for settings like 'allowed_directories' that use
 	// file separator when checking the property value.
-	config.file_system = duckdb::make_uniq<duckdb::VirtualFileSystem>();
+	config.file_system = sparcdb::make_uniq<sparcdb::VirtualFileSystem>();
 }

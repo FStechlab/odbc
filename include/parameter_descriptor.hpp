@@ -1,9 +1,9 @@
 #ifndef PARAMETER_DESCRIPTOR_HPP
 #define PARAMETER_DESCRIPTOR_HPP
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 class ParameterDescriptor {
 public:
 	explicit ParameterDescriptor(OdbcHandleStmt *stmt_ptr);
@@ -31,8 +31,8 @@ public:
 
 public:
 	// implicitly allocated descriptors
-	duckdb::unique_ptr<OdbcHandleDesc> apd;
-	duckdb::unique_ptr<OdbcHandleDesc> ipd;
+	sparcdb::unique_ptr<OdbcHandleDesc> apd;
+	sparcdb::unique_ptr<OdbcHandleDesc> ipd;
 
 private:
 	SQLRETURN SetValue(idx_t rec_idx);
@@ -61,13 +61,13 @@ private:
 	OdbcHandleDesc *cur_apd;
 
 	//! a pool of allocated parameters during SQLPutData for character data
-	vector<duckdb::unsafe_unique_array<char>> pool_allocated_ptr;
+	vector<sparcdb::unsafe_unique_array<char>> pool_allocated_ptr;
 	//! Index of the
 	idx_t paramset_idx;
 	idx_t cur_paramset_idx;
 	idx_t cur_param_idx;
-	// duckdb Values for the parameters
+	// sparcdb Values for the parameters
 	vector<Value> values;
 };
-} // namespace duckdb
+} // namespace sparcdb
 #endif

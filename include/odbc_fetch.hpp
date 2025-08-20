@@ -1,16 +1,16 @@
 #ifndef ODBC_FETCH_HPP
 #define ODBC_FETCH_HPP
 
-#include "duckdb.hpp"
-#include "duckdb/common/windows.hpp"
+#include "sparcdb.hpp"
+#include "sparcdb/common/windows.hpp"
 
 #include <sqltypes.h>
 #include <sqlext.h>
 
-#include "duckdb/common/vector.hpp"
-#include "duckdb/common/stack.hpp"
+#include "sparcdb/common/vector.hpp"
+#include "sparcdb/common/stack.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 
 struct OdbcHandleStmt;
 
@@ -32,10 +32,10 @@ public:
 private:
 	OdbcHandleStmt *hstmt_ref;
 	// main structure to hold the fetched chunks
-	vector<duckdb::unique_ptr<DataChunk>> chunks;
+	vector<sparcdb::unique_ptr<DataChunk>> chunks;
 	// used by fetch prior
-	duckdb::idx_t current_chunk_idx;
-	duckdb::DataChunk *current_chunk;
+	sparcdb::idx_t current_chunk_idx;
+	sparcdb::DataChunk *current_chunk;
 	row_t chunk_row;
 	row_t prior_chunk_row;
 
@@ -84,7 +84,7 @@ private:
 	SQLRETURN RowWise(OdbcHandleStmt *hstmt);
 
 	inline bool RequireFetch() {
-		return (chunks.empty() || (chunk_row >= ((duckdb::row_t)chunks.back()->size()) - 1));
+		return (chunks.empty() || (chunk_row >= ((sparcdb::row_t)chunks.back()->size()) - 1));
 	}
 
 	void IncreaseRowCount();
@@ -103,6 +103,6 @@ private:
 
 	void SetRowStatus(idx_t row_idx, SQLINTEGER status);
 };
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif // ODBC_FETCH_HPP

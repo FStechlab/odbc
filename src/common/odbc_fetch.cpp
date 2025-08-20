@@ -1,5 +1,5 @@
 #include "odbc_fetch.hpp"
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "api_info.hpp"
 #include "row_descriptor.hpp"
 #include "statement_functions.hpp"
@@ -9,8 +9,8 @@
 #include <sqltypes.h>
 #include <sqlext.h>
 
-using duckdb::OdbcFetch;
-using duckdb::OdbcHandleStmt;
+using sparcdb::OdbcFetch;
+using sparcdb::OdbcHandleStmt;
 
 OdbcFetch::~OdbcFetch() {
 	chunks.clear();
@@ -69,7 +69,7 @@ SQLRETURN OdbcFetch::FetchNext(OdbcHandleStmt *hstmt) {
 			if (hstmt->res->HasError()) {
 				hstmt->open = false;
 				return SetDiagnosticRecord(hstmt, SQL_ERROR, "FetchNext", hstmt->res->GetError(),
-				                           duckdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
+				                           sparcdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
 			}
 			if (!chunk || chunk->size() == 0) {
 				resultset_end = true;
@@ -84,12 +84,12 @@ SQLRETURN OdbcFetch::FetchNext(OdbcHandleStmt *hstmt) {
 			} else {
 				chunks.emplace_back(std::move(chunk));
 			}
-		} catch (duckdb::Exception &e) {
+		} catch (sparcdb::Exception &e) {
 			// TODO this is quite dirty, we should have separate error holder
 			hstmt->res->SetError(ErrorData(e));
 			hstmt->open = false;
 			return SetDiagnosticRecord(hstmt, SQL_ERROR, "FetchNext", hstmt->res->GetError(),
-			                           duckdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
+			                           sparcdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
 		}
 	}
 
@@ -159,7 +159,7 @@ SQLRETURN OdbcFetch::SetAbsoluteCurrentChunk(OdbcHandleStmt *hstmt, SQLLEN fetch
 	}
 
 	// FetchOffset < 0 AND | FetchOffset | <= LastResultRow
-	if ((fetch_offset < 0) && ((duckdb::idx_t)std::abs(fetch_offset) <= current_chunk->size())) {
+	if ((fetch_offset < 0) && ((sparcdb::idx_t)std::abs(fetch_offset) <= current_chunk->size())) {
 		// LastResultRow + FetchOffset + 1
 		chunk_row = chunk_row + fetch_offset + 1;
 		if (chunk_row < -1) {
@@ -258,8 +258,8 @@ SQLRETURN OdbcFetch::DummyFetch() {
 			return SQL_NO_DATA;
 		}
 		if (hstmt_ref->row_desc->ird->header.sql_desc_array_status_ptr) {
-			duckdb::idx_t row_idx;
-			for (row_idx = 0; row_idx < (duckdb::idx_t)row_set_size; row_idx++) {
+			sparcdb::idx_t row_idx;
+			for (row_idx = 0; row_idx < (sparcdb::idx_t)row_set_size; row_idx++) {
 				hstmt_ref->row_desc->ird->header.sql_desc_array_status_ptr[row_idx] = SQL_ROW_SUCCESS;
 			}
 			for (; row_idx < hstmt_ref->row_desc->ard->header.sql_desc_array_size; row_idx++) {
@@ -271,7 +271,7 @@ SQLRETURN OdbcFetch::DummyFetch() {
 	return SQL_NEED_DATA;
 }
 
-SQLRETURN OdbcFetch::GetValue(SQLUSMALLINT col_idx, duckdb::Value &value) {
+SQLRETURN OdbcFetch::GetValue(SQLUSMALLINT col_idx, sparcdb::Value &value) {
 	if (!current_chunk) {
 		// TODO could throw an exception instead
 		return SQL_ERROR;
@@ -340,7 +340,7 @@ SQLRETURN OdbcFetch::ColumnWise(OdbcHandleStmt *hstmt) {
 		SetRowStatus(row_idx, SQL_SUCCESS);
 		// now fill buffers in fetch if set
 		// TODO actually vectorize this
-		for (duckdb::idx_t col_idx = 0; col_idx < hstmt->stmt->ColumnCount(); col_idx++) {
+		for (sparcdb::idx_t col_idx = 0; col_idx < hstmt->stmt->ColumnCount(); col_idx++) {
 			auto bound_col = hstmt->bound_cols[col_idx];
 
 			if (!bound_col.IsBound() && !bound_col.IsVarcharBound()) {
@@ -359,7 +359,7 @@ SQLRETURN OdbcFetch::ColumnWise(OdbcHandleStmt *hstmt) {
 				target_len_addr += row_idx;
 			}
 
-			ret = duckdb::GetDataStmtResult(hstmt, static_cast<SQLUSMALLINT>(col_idx + 1), bound_col.type,
+			ret = sparcdb::GetDataStmtResult(hstmt, static_cast<SQLUSMALLINT>(col_idx + 1), bound_col.type,
 			                                target_val_addr, bound_col.len, target_len_addr);
 			if (!SQL_SUCCEEDED(ret)) {
 				SetRowStatus(row_idx, SQL_ROW_ERROR);
@@ -390,7 +390,7 @@ SQLRETURN OdbcFetch::RowWise(OdbcHandleStmt *hstmt) {
 		++chunk_row;
 		SetRowStatus(row_idx, SQL_SUCCESS);
 		auto row_offset = row_size * row_idx;
-		for (duckdb::idx_t col_idx = 0; col_idx < hstmt->stmt->ColumnCount(); col_idx++) {
+		for (sparcdb::idx_t col_idx = 0; col_idx < hstmt->stmt->ColumnCount(); col_idx++) {
 			auto bound_col = hstmt->bound_cols[col_idx];
 			if (!bound_col.IsBound()) {
 				continue;
@@ -400,7 +400,7 @@ SQLRETURN OdbcFetch::RowWise(OdbcHandleStmt *hstmt) {
 			uint8_t *target_val_addr = (uint8_t *)bound_col.ptr + row_offset;
 			uint8_t *target_len_addr = (uint8_t *)bound_col.strlen_or_ind + row_offset;
 
-			ret = duckdb::GetDataStmtResult(hstmt, static_cast<SQLUSMALLINT>(col_idx + 1), bound_col.type,
+			ret = sparcdb::GetDataStmtResult(hstmt, static_cast<SQLUSMALLINT>(col_idx + 1), bound_col.type,
 			                                target_val_addr, bound_col.len, (SQLLEN *)target_len_addr);
 			if (!SQL_SUCCEEDED(ret)) {
 				SetRowStatus(row_idx, SQL_ROW_ERROR);
@@ -451,7 +451,7 @@ bool OdbcFetch::IsInExecutionState() {
 
 SQLLEN OdbcFetch::GetRowCount() {
 	if (current_chunk) {
-		return duckdb::MaxValue(row_count, (SQLLEN)current_chunk->size());
+		return sparcdb::MaxValue(row_count, (SQLLEN)current_chunk->size());
 	}
 	return row_count;
 }

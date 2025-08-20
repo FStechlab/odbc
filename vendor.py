@@ -4,10 +4,10 @@ import json
 import pickle
 import argparse
 
-parser = argparse.ArgumentParser(description='Inlines DuckDB Sources')
+parser = argparse.ArgumentParser(description='Inlines SparcDB Sources')
 
-parser.add_argument('--duckdb', action='store',
-                    help='Path to the DuckDB Version to be vendored in', required=True, type=str)
+parser.add_argument('--sparcdb', action='store',
+                    help='Path to the SparcDB Version to be vendored in', required=True, type=str)
 
 
 
@@ -19,19 +19,19 @@ extensions = ['core_functions', 'parquet', 'icu', 'json']
 
 # path to target
 basedir = os.getcwd()
-target_dir = os.path.join(basedir, 'src', 'duckdb')
+target_dir = os.path.join(basedir, 'src', 'sparcdb')
 
 # path to package_build.py
-os.chdir(os.path.join(args.duckdb))
+os.chdir(os.path.join(args.sparcdb))
 scripts_dir = 'scripts'
 
 sys.path.append(scripts_dir)
 import package_build
 
-defines = ['DUCKDB_EXTENSION_{}_LINKED'.format(ext.upper()) for ext in extensions]
+defines = ['SPARCDB_EXTENSION_{}_LINKED'.format(ext.upper()) for ext in extensions]
 
 # # Autoloading is on by default for node distributions
-# defines.extend(['DUCKDB_EXTENSION_AUTOLOAD_DEFAULT=1', 'DUCKDB_EXTENSION_AUTOINSTALL_DEFAULT=1'])
+# defines.extend(['SPARCDB_EXTENSION_AUTOLOAD_DEFAULT=1', 'SPARCDB_EXTENSION_AUTOINSTALL_DEFAULT=1'])
 
 
 
@@ -43,12 +43,12 @@ defines = ['DUCKDB_EXTENSION_{}_LINKED'.format(ext.upper()) for ext in extension
 
 
 
-# # # the list of all source files (.cpp files) that have been copied into the `duckdb_source_copy` directory
+# # # the list of all source files (.cpp files) that have been copied into the `sparcdb_source_copy` directory
 # # print(source_list)
 # # # the list of all include files
 # # print(include_list)
 source_list = [os.path.relpath(x, basedir) if os.path.isabs(x) else os.path.join('src', x) for x in source_list]
-include_list = [os.path.join('src', 'duckdb', x) for x in include_list]
+include_list = [os.path.join('src', 'sparcdb', x) for x in include_list]
 
 libraries = []
 

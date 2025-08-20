@@ -2,7 +2,7 @@
 #define ODBC_UTILS_HPP
 
 // needs to be first because BOOL
-#include "duckdb.hpp"
+#include "sparcdb.hpp"
 
 #include <cstdint>
 #include <cstring>
@@ -20,9 +20,9 @@
 #include <sqltypes.h>
 #include <string>
 
-#include "duckdb/common/vector.hpp"
+#include "sparcdb/common/vector.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 struct OdbcUtils {
 public:
 	static std::string ReadString(const SQLPOINTER ptr, const SQLLEN len);
@@ -85,9 +85,9 @@ public:
 	static std::string ParseStringFilter(const std::string &filter_name, const std::string &filter_value,
 	                                     SQLUINTEGER sql_attr_metadata_id, const std::string &coalesce_str = "");
 
-	static std::string GetQueryDuckdbTables(const std::string &schema_filter, const std::string &table_filter,
+	static std::string GetQuerySparcdbTables(const std::string &schema_filter, const std::string &table_filter,
 	                                        const std::string &table_type_filter);
-	static std::string GetQueryDuckdbColumns(const std::string &catalog_filter, const std::string &schema_filter,
+	static std::string GetQuerySparcdbColumns(const std::string &catalog_filter, const std::string &schema_filter,
 	                                         const std::string &table_filter, const std::string &column_filter);
 
 	static SQLUINTEGER SQLPointerToSQLUInteger(SQLPOINTER value);
@@ -97,5 +97,5 @@ public:
 
 	static int64_t GetUTCOffsetMicrosFromOS(HSTMT hstmt, int64_t utc_micros);
 };
-} // namespace duckdb
+} // namespace sparcdb
 #endif

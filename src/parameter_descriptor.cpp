@@ -1,15 +1,15 @@
 #include "parameter_descriptor.hpp"
 
-#include "duckdb/common/types/decimal.hpp"
+#include "sparcdb/common/types/decimal.hpp"
 #include "handle_functions.hpp"
 #include "odbc_utils.hpp"
 #include "widechar.hpp"
 
-using duckdb::Decimal;
-using duckdb::OdbcHandleDesc;
-using duckdb::ParameterDescriptor;
-using duckdb::Value;
-using duckdb::vector;
+using sparcdb::Decimal;
+using sparcdb::OdbcHandleDesc;
+using sparcdb::ParameterDescriptor;
+using sparcdb::Value;
+using sparcdb::vector;
 
 ParameterDescriptor::ParameterDescriptor(OdbcHandleStmt *stmt_ptr)
     : stmt(stmt_ptr), paramset_idx(0), cur_paramset_idx(0), cur_param_idx(0) {
@@ -78,7 +78,7 @@ SQLRETURN ParameterDescriptor::GetParamValues(vector<Value> &values) {
 			return SQL_NEED_DATA;
 		}
 		if (ret != SQL_PARAM_SUCCESS) {
-			duckdb::SetDiagnosticRecord(this->stmt, SQL_SUCCESS_WITH_INFO, "GetParamValues",
+			sparcdb::SetDiagnosticRecord(this->stmt, SQL_SUCCESS_WITH_INFO, "GetParamValues",
 			                            "Failed to set parameter value", SQLStateType::ST_01000,
 			                            this->stmt->dbc->GetDataSourceName());
 			if (!ipd->header.sql_desc_array_status_ptr) {
@@ -174,7 +174,7 @@ SQLRETURN ParameterDescriptor::FillParamCharDataBuffer(DescRecord &apd_record, D
 	size_t offset = 0;
 	auto sql_ind_ptr = GetSQLDescIndicatorPtr(apd_record);
 	if (*sql_ind_ptr == SQL_DATA_AT_EXEC) {
-		pool_allocated_ptr.emplace_back(duckdb::make_unsafe_uniq_array<char>(ipd_record.sql_desc_length));
+		pool_allocated_ptr.emplace_back(sparcdb::make_unsafe_uniq_array<char>(ipd_record.sql_desc_length));
 		SetSQLDescDataPtr(apd_record, pool_allocated_ptr.back().get());
 		*sql_ind_ptr = 0;
 	} else {
@@ -206,7 +206,7 @@ SQLRETURN ParameterDescriptor::FillCurParamCharSet(DescRecord &apd_record, DescR
 
 	if (*len_ptr == SQL_DATA_AT_EXEC && pool_allocated_ptr.empty()) {
 		auto alloc_size = col_size * cur_apd->header.sql_desc_array_size;
-		pool_allocated_ptr.emplace_back(duckdb::make_unsafe_uniq_array<char>(alloc_size));
+		pool_allocated_ptr.emplace_back(sparcdb::make_unsafe_uniq_array<char>(alloc_size));
 		SetSQLDescDataPtr(apd_record, pool_allocated_ptr.back().get());
 	}
 
@@ -256,36 +256,36 @@ SQLRETURN ParameterDescriptor::SetValue(idx_t rec_idx) {
 		return SQL_NEED_DATA;
 	}
 
-	duckdb::Value value;
+	sparcdb::Value value;
 	// TODO need to check it param_value_ptr is an array of parameters
 	// and get the right parameter using the index (now it's working for all supported tests)
-	duckdb::const_data_ptr_t dataptr = (duckdb::const_data_ptr_t)sql_data_ptr;
+	sparcdb::const_data_ptr_t dataptr = (sparcdb::const_data_ptr_t)sql_data_ptr;
 
 	switch (ipd->records[rec_idx].sql_desc_type) {
 	case SQL_CHAR:
 	case SQL_VARCHAR:
 	case SQL_LONGVARCHAR: {
-		auto buff_size = duckdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
+		auto buff_size = sparcdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
 		                                  apd->records[rec_idx].sql_desc_octet_length);
 		auto str_data = (char *)sql_data_ptr + (val_idx * buff_size);
 		if (*sql_ind_ptr_val_set == SQL_NTS) {
 			*sql_ind_ptr_val_set = strlen(str_data);
 		}
 		auto str_len = *sql_ind_ptr_val_set;
-		value = Value(duckdb::OdbcUtils::ReadString(str_data, str_len));
+		value = Value(sparcdb::OdbcUtils::ReadString(str_data, str_len));
 		break;
 	}
 	case SQL_WCHAR:
 	case SQL_WVARCHAR:
 	case SQL_WLONGVARCHAR: {
-		auto buff_size = duckdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
+		auto buff_size = sparcdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
 		                                  apd->records[rec_idx].sql_desc_octet_length);
 		auto utf16_data = (SQLWCHAR *)sql_data_ptr + (val_idx * buff_size);
 		if (*sql_ind_ptr_val_set == SQL_NTS) {
-			*sql_ind_ptr_val_set = static_cast<SQLLEN>(duckdb::widechar::utf16_length(utf16_data) * sizeof(SQLWCHAR));
+			*sql_ind_ptr_val_set = static_cast<SQLLEN>(sparcdb::widechar::utf16_length(utf16_data) * sizeof(SQLWCHAR));
 		}
 		auto utf16_len = static_cast<std::size_t>(*sql_ind_ptr_val_set / sizeof(SQLWCHAR));
-		auto utf8_vec = duckdb::widechar::utf16_to_utf8_lenient(utf16_data, utf16_len);
+		auto utf8_vec = sparcdb::widechar::utf16_to_utf8_lenient(utf16_data, utf16_len);
 		auto utf8_str = std::string(reinterpret_cast<char *>(utf8_vec.data()), utf8_vec.size());
 		value = Value(utf8_str);
 		break;
@@ -293,9 +293,9 @@ SQLRETURN ParameterDescriptor::SetValue(idx_t rec_idx) {
 	case SQL_BINARY:
 	case SQL_VARBINARY:
 	case SQL_LONGVARBINARY: {
-		auto buff_size = duckdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
+		auto buff_size = sparcdb::MaxValue((SQLLEN)ipd->records[rec_idx].sql_desc_length,
 		                                  apd->records[rec_idx].sql_desc_octet_length);
-		auto blob_data = (duckdb::const_data_ptr_t)sql_data_ptr + (val_idx * buff_size);
+		auto blob_data = (sparcdb::const_data_ptr_t)sql_data_ptr + (val_idx * buff_size);
 		auto blob_len = *sql_ind_ptr_val_set;
 		value = Value::BLOB(blob_data, blob_len);
 		break;

@@ -1,5 +1,5 @@
-#ifndef DUCKDB_CONNECT_HELPERS_H
-#define DUCKDB_CONNECT_HELPERS_H
+#ifndef SPARCDB_CONNECT_HELPERS_H
+#define SPARCDB_CONNECT_HELPERS_H
 
 #include "odbc_test_common.h"
 
@@ -9,4 +9,4 @@ void CheckConfig(SQLHANDLE &dbc, const std::string &setting, const std::string &
 // Check if database is correctly set
 void CheckDatabase(SQLHANDLE &dbc);
 
-#endif // DUCKDB_CONNECT_HELPERS_H
+#endif // SPARCDB_CONNECT_HELPERS_H

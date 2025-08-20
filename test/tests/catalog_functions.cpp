@@ -143,7 +143,7 @@ static void TestSQLTables(HSTMT &hstmt, std::map<SQLSMALLINT, SQLULEN> &types_ma
 			std::string state, message;
 			ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 			REQUIRE(state == "07006");
-			REQUIRE(duckdb::StringUtil::Contains(message, "Invalid Input Error"));
+			REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid Input Error"));
 		} else {
 			ODBC_CHECK(ret, "SQLFetch", hstmt);
 		}
@@ -195,7 +195,7 @@ static void TestSQLTablesLong(HSTMT &hstmt) {
 static void TestSQLTablesSchema(HSTMT &hstmt) {
 	SQLRETURN ret;
 
-	EXECUTE_AND_CHECK("SQLTables", hstmt, SQLTables, hstmt, nullptr, 0, ConvertToSQLCHAR("ducks"), SQL_NTS,
+	EXECUTE_AND_CHECK("SQLTables", hstmt, SQLTables, hstmt, nullptr, 0, ConvertToSQLCHAR("sparcs"), SQL_NTS,
 	                  ConvertToSQLCHAR("%"), SQL_NTS, ConvertToSQLCHAR("TABLE"), SQL_NTS);
 
 	SQLSMALLINT col_count;
@@ -205,7 +205,7 @@ static void TestSQLTablesSchema(HSTMT &hstmt) {
 
 	ret = SQLFetch(hstmt);
 	DATA_CHECK(hstmt, 1, "memory");
-	DATA_CHECK(hstmt, 2, "ducks");
+	DATA_CHECK(hstmt, 2, "sparcs");
 	DATA_CHECK(hstmt, 3, "test_table_2");
 	DATA_CHECK(hstmt, 4, "TABLE");
 
@@ -214,7 +214,7 @@ static void TestSQLTablesSchema(HSTMT &hstmt) {
 	                  ConvertToSQLCHAR("%"), SQL_NTS, ConvertToSQLCHAR("TABLE"), SQL_NTS);
 
 	std::vector<std::array<std::string, 4>> expected_data = {
-	    {"test_table_2", "ducks"},  {"bool_table", "main"},    {"bytea_table", "main"}, {"decimal_table", "main"},
+	    {"test_table_2", "sparcs"},  {"bool_table", "main"},    {"bytea_table", "main"}, {"decimal_table", "main"},
 	    {"interval_table", "main"}, {"lo_test_table", "main"}, {"test_table_1", "main"}};
 
 	for (int i = 0; i < expected_data.size(); i++) {
@@ -223,7 +223,7 @@ static void TestSQLTablesSchema(HSTMT &hstmt) {
 			std::string state, message;
 			ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 			REQUIRE(state == "07006");
-			REQUIRE(duckdb::StringUtil::Contains(message, "Invalid Input Error"));
+			REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid Input Error"));
 			ret = SQL_SUCCESS;
 		} else {
 			ODBC_CHECK(ret, "SQLFetch", hstmt);
@@ -294,7 +294,7 @@ static void TestSQLColumns(HSTMT &hstmt, std::map<SQLSMALLINT, SQLULEN> &types_m
 			std::string state, message;
 			ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 			REQUIRE(state == "07006");
-			REQUIRE(duckdb::StringUtil::Contains(message, "Invalid Input Error"));
+			REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid Input Error"));
 			ret = SQL_SUCCESS;
 		} else {
 			ODBC_CHECK(ret, "SQLFetch", hstmt);
@@ -465,7 +465,7 @@ TEST_CASE("Test SQLColumns DATA_TYPE and SQL_DATA_TYPE and compare to SQLDescrib
 				std::string state, message;
 				ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 				REQUIRE(state == "07006");
-				REQUIRE(duckdb::StringUtil::Contains(message, "Invalid Input Error"));
+				REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid Input Error"));
 				ret = SQL_SUCCESS;
 			} else {
 				ODBC_CHECK(ret, "SQLFetch", nullptr);
@@ -496,7 +496,7 @@ TEST_CASE("Test SQLColumns DATA_TYPE and SQL_DATA_TYPE and compare to SQLDescrib
 				std::string state, message;
 				ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 				REQUIRE(state == "07006");
-				REQUIRE(duckdb::StringUtil::Contains(message, "Invalid Input Error"));
+				REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid Input Error"));
 				ret = SQL_SUCCESS;
 			} else {
 				ODBC_CHECK(ret, "SQLFetch", nullptr);

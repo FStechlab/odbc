@@ -4,15 +4,15 @@
 #include "odbc_utils.hpp"
 #include "parameter_descriptor.hpp"
 #include "row_descriptor.hpp"
-#include "duckdb/common/vector.hpp"
+#include "sparcdb/common/vector.hpp"
 #include "handle_functions.hpp"
 
-using duckdb::ApiInfo;
-using duckdb::DescHeader;
-using duckdb::DescRecord;
-using duckdb::OdbcHandleDesc;
-using duckdb::OdbcInterval;
-using duckdb::vector;
+using sparcdb::ApiInfo;
+using sparcdb::DescHeader;
+using sparcdb::DescRecord;
+using sparcdb::OdbcHandleDesc;
+using sparcdb::OdbcInterval;
+using sparcdb::vector;
 
 //! ODBC Descriptor functions ********************************
 
@@ -21,7 +21,7 @@ SQLRETURN ReturnInvalidFieldIdentifier(bool is_readonly, OdbcHandleDesc *desc) {
 	if (is_readonly) {
 		msg += " (read-only field)";
 	}
-	return duckdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescField", msg, duckdb::SQLStateType::ST_HY092,
+	return sparcdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescField", msg, sparcdb::SQLStateType::ST_HY092,
 	                                   desc->dbc->GetDataSourceName());
 }
 
@@ -30,7 +30,7 @@ static SQLRETURN GetDescRecInternal(SQLHDESC descriptor_handle, SQLSMALLINT rec_
                                     SQLSMALLINT buffer_length, SQLSMALLINT *string_length_ptr, SQLSMALLINT *type_ptr,
                                     SQLSMALLINT *sub_type_ptr, SQLLEN *length_ptr, SQLSMALLINT *precision_ptr,
                                     SQLSMALLINT *scale_ptr, SQLSMALLINT *nullable_ptr) {
-	duckdb::OdbcHandleDesc *desc = nullptr;
+	sparcdb::OdbcHandleDesc *desc = nullptr;
 	SQLRETURN ret = ConvertDescriptor(descriptor_handle, desc);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -50,26 +50,26 @@ static SQLRETURN GetDescRecInternal(SQLHDESC descriptor_handle, SQLSMALLINT rec_
 	auto desc_record = desc->GetDescRecord(rec_idx);
 	auto sql_type = desc_record->sql_desc_type;
 
-	duckdb::OdbcUtils::WriteString(desc_record->sql_desc_name, name, buffer_length, string_length_ptr);
+	sparcdb::OdbcUtils::WriteString(desc_record->sql_desc_name, name, buffer_length, string_length_ptr);
 	if (type_ptr) {
-		duckdb::Store<SQLSMALLINT>(sql_type, (duckdb::data_ptr_t)type_ptr);
+		sparcdb::Store<SQLSMALLINT>(sql_type, (sparcdb::data_ptr_t)type_ptr);
 	}
 	if (sql_type == SQL_DATETIME || sql_type == SQL_INTERVAL) {
 		if (sub_type_ptr) {
-			duckdb::Store<SQLSMALLINT>(desc_record->sql_desc_datetime_interval_code, (duckdb::data_ptr_t)sub_type_ptr);
+			sparcdb::Store<SQLSMALLINT>(desc_record->sql_desc_datetime_interval_code, (sparcdb::data_ptr_t)sub_type_ptr);
 		}
 	}
 	if (length_ptr) {
-		duckdb::Store<SQLSMALLINT>(desc_record->sql_desc_octet_length, (duckdb::data_ptr_t)length_ptr);
+		sparcdb::Store<SQLSMALLINT>(desc_record->sql_desc_octet_length, (sparcdb::data_ptr_t)length_ptr);
 	}
 	if (precision_ptr) {
-		duckdb::Store<SQLSMALLINT>(desc_record->sql_desc_precision, (duckdb::data_ptr_t)precision_ptr);
+		sparcdb::Store<SQLSMALLINT>(desc_record->sql_desc_precision, (sparcdb::data_ptr_t)precision_ptr);
 	}
 	if (scale_ptr) {
-		duckdb::Store<SQLSMALLINT>(desc_record->sql_desc_scale, (duckdb::data_ptr_t)scale_ptr);
+		sparcdb::Store<SQLSMALLINT>(desc_record->sql_desc_scale, (sparcdb::data_ptr_t)scale_ptr);
 	}
 	if (nullable_ptr) {
-		duckdb::Store<SQLSMALLINT>(desc_record->sql_desc_nullable, (duckdb::data_ptr_t)nullable_ptr);
+		sparcdb::Store<SQLSMALLINT>(desc_record->sql_desc_nullable, (sparcdb::data_ptr_t)nullable_ptr);
 	}
 	return SQL_SUCCESS;
 }
@@ -93,20 +93,20 @@ SQLRETURN SQL_API SQLGetDescRecW(SQLHDESC descriptor_handle, SQLSMALLINT rec_num
 SQLRETURN SQL_API SQLSetDescRec(SQLHDESC descriptor_handle, SQLSMALLINT rec_number, SQLSMALLINT type,
                                 SQLSMALLINT sub_type, SQLLEN length, SQLSMALLINT precision, SQLSMALLINT scale,
                                 SQLPOINTER data_ptr, SQLLEN *string_length_ptr, SQLLEN *indicator_ptr) {
-	duckdb::OdbcHandleDesc *desc = nullptr;
+	sparcdb::OdbcHandleDesc *desc = nullptr;
 	SQLRETURN ret = ConvertDescriptor(descriptor_handle, desc);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
 	if (desc->IsIRD()) {
-		return duckdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescRec",
+		return sparcdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescRec",
 		                                   "Cannot modify an implementation row descriptor",
-		                                   duckdb::SQLStateType::ST_HY016, desc->dbc->GetDataSourceName());
+		                                   sparcdb::SQLStateType::ST_HY016, desc->dbc->GetDataSourceName());
 	}
 	if (rec_number <= 0) {
-		return duckdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescRec", "Invalid descriptor index",
-		                                   duckdb::SQLStateType::ST_07009, desc->dbc->GetDataSourceName());
+		return sparcdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLSetDescRec", "Invalid descriptor index",
+		                                   sparcdb::SQLStateType::ST_07009, desc->dbc->GetDataSourceName());
 	}
 	if (rec_number > desc->header.sql_desc_count) {
 		desc->AddMoreRecords(rec_number);
@@ -148,16 +148,16 @@ SQLRETURN SQL_API SQLSetDescRec(SQLHDESC descriptor_handle, SQLSMALLINT rec_numb
 template <typename CHAR_TYPE>
 static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT rec_number, SQLSMALLINT field_identifier,
                                       SQLPOINTER value_ptr, SQLINTEGER buffer_length, SQLINTEGER *string_length_ptr) {
-	duckdb::OdbcHandleDesc *desc = nullptr;
+	sparcdb::OdbcHandleDesc *desc = nullptr;
 	SQLRETURN ret = ConvertDescriptor(descriptor_handle, desc);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
-	if (duckdb::ApiInfo::IsNumericDescriptorField(field_identifier) && value_ptr == nullptr) {
-		return duckdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLGetDescField",
+	if (sparcdb::ApiInfo::IsNumericDescriptorField(field_identifier) && value_ptr == nullptr) {
+		return sparcdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLGetDescField",
 		                                   "Invalid null value pointer for descriptor numeric field",
-		                                   duckdb::SQLStateType::ST_HY009, desc->dbc->GetDataSourceName());
+		                                   sparcdb::SQLStateType::ST_HY009, desc->dbc->GetDataSourceName());
 	}
 
 	// descriptor header fields
@@ -207,10 +207,10 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 	}
 
 	if (rec_number <= 0 || rec_number > (SQLSMALLINT)desc->records.size()) {
-		return duckdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLGetDescField", "Invalid descriptor index",
-		                                   duckdb::SQLStateType::ST_07009, desc->dbc->GetDataSourceName());
+		return sparcdb::SetDiagnosticRecord(desc, SQL_ERROR, "SQLGetDescField", "Invalid descriptor index",
+		                                   sparcdb::SQLStateType::ST_07009, desc->dbc->GetDataSourceName());
 	}
-	duckdb::idx_t rec_idx = rec_number - 1;
+	sparcdb::idx_t rec_idx = rec_number - 1;
 
 	// checking descriptor record fields
 	switch (field_identifier) {
@@ -219,7 +219,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		// always false, DuckDB doesn't support auto-incrementing
+		// always false, SparcDB doesn't support auto-incrementing
 		*(SQLINTEGER *)value_ptr = SQL_FALSE;
 		return SQL_SUCCESS;
 	}
@@ -228,7 +228,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_base_column_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_base_column_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -237,7 +237,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_base_table_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_base_table_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -254,7 +254,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_catalog_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_catalog_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -305,7 +305,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_label, reinterpret_cast<CHAR_TYPE *>(value_ptr),
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_label, reinterpret_cast<CHAR_TYPE *>(value_ptr),
 		                               buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -318,7 +318,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_literal_prefix,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_literal_prefix,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -327,7 +327,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_literal_suffix,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_literal_suffix,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -336,7 +336,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (desc->IsAD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_local_type_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_local_type_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -345,7 +345,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (desc->IsAD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_name, reinterpret_cast<CHAR_TYPE *>(value_ptr),
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_name, reinterpret_cast<CHAR_TYPE *>(value_ptr),
 		                               buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -402,7 +402,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_schema_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_schema_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -419,7 +419,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (!desc->IsIRD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_table_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_table_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -432,7 +432,7 @@ static SQLRETURN GetDescFieldInternal(SQLHDESC descriptor_handle, SQLSMALLINT re
 		if (desc->IsAD()) {
 			return ReturnInvalidFieldIdentifier(false, desc);
 		}
-		duckdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_type_name,
+		sparcdb::OdbcUtils::WriteString(desc->records[rec_idx].sql_desc_type_name,
 		                               reinterpret_cast<CHAR_TYPE *>(value_ptr), buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
@@ -479,7 +479,7 @@ SQLRETURN SQL_API SQLGetDescFieldW(SQLHDESC descriptor_handle, SQLSMALLINT rec_n
 
 SQLRETURN SQL_API SQLSetDescField(SQLHDESC descriptor_handle, SQLSMALLINT rec_number, SQLSMALLINT field_identifier,
                                   SQLPOINTER value_ptr, SQLINTEGER buffer_length) {
-	duckdb::OdbcHandleDesc *desc = nullptr;
+	sparcdb::OdbcHandleDesc *desc = nullptr;
 	SQLRETURN ret = ConvertDescriptor(descriptor_handle, desc);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -497,15 +497,15 @@ SQLRETURN SQL_API SQLCopyDesc(SQLHDESC source_desc_handle, SQLHDESC target_desc_
 	// Check if source descriptor is an APD, ARD
 	for (auto stmt : source_desc->dbc->vec_stmt_ref) {
 		if (target_desc == stmt->row_desc->ird.get()) {
-			return duckdb::SetDiagnosticRecord(target_desc, SQL_ERROR, "SQLCopyDesc",
+			return sparcdb::SetDiagnosticRecord(target_desc, SQL_ERROR, "SQLCopyDesc",
 			                                   "Cannot modify an implementation row descriptor.",
-			                                   duckdb::SQLStateType::ST_HY016, target_desc->dbc->GetDataSourceName());
+			                                   sparcdb::SQLStateType::ST_HY016, target_desc->dbc->GetDataSourceName());
 		}
 		if (source_desc == stmt->row_desc->ird.get()) {
 			if (!stmt->IsPrepared()) {
-				return duckdb::SetDiagnosticRecord(
+				return sparcdb::SetDiagnosticRecord(
 				    source_desc, SQL_ERROR, "SQLCopyDesc", "Associated statement is not prepared.",
-				    duckdb::SQLStateType::ST_HY007, source_desc->dbc->GetDataSourceName());
+				    sparcdb::SQLStateType::ST_HY007, source_desc->dbc->GetDataSourceName());
 			}
 		}
 	}
@@ -550,7 +550,7 @@ void OdbcHandleDesc::CopyFieldByField(const OdbcHandleDesc &other) {
 	// TODO
 }
 
-duckdb::DescRecord *OdbcHandleDesc::GetDescRecord(duckdb::idx_t param_idx) {
+sparcdb::DescRecord *OdbcHandleDesc::GetDescRecord(sparcdb::idx_t param_idx) {
 	if (param_idx >= records.size()) {
 		records.resize(param_idx + 1);
 		header.sql_desc_count = static_cast<SQLSMALLINT>(records.size());
@@ -573,7 +573,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 		auto size = *(SQLULEN *)value_ptr;
 		if (size <= 0) {
 			return SetDiagnosticRecord(this, SQL_ERROR, "SQLSetDescField", "Invalid attribute/option identifier.",
-			                           duckdb::SQLStateType::ST_HY092, this->dbc->GetDataSourceName());
+			                           sparcdb::SQLStateType::ST_HY092, this->dbc->GetDataSourceName());
 		}
 		header.sql_desc_array_size = size;
 		return SQL_SUCCESS;
@@ -609,7 +609,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 		}
 		if (*(SQLULEN *)value_ptr < 0) {
 			return SetDiagnosticRecord(this, SQL_ERROR, "SQLSetDescField", "Invalid descriptor index.",
-			                           duckdb::SQLStateType::ST_07009, this->dbc->GetDataSourceName());
+			                           sparcdb::SQLStateType::ST_07009, this->dbc->GetDataSourceName());
 		}
 		header.sql_desc_rows_processed_ptr = (SQLULEN *)value_ptr;
 		return SQL_SUCCESS;
@@ -620,7 +620,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 
 	if (rec_number <= 0) {
 		return SetDiagnosticRecord(this, SQL_ERROR, "SQLSetDescField", "Invalid descriptor index.",
-		                           duckdb::SQLStateType::ST_07009, this->dbc->GetDataSourceName());
+		                           sparcdb::SQLStateType::ST_07009, this->dbc->GetDataSourceName());
 	}
 	auto rec_idx = rec_number - 1;
 	auto desc_record = GetDescRecord(rec_idx);
@@ -668,7 +668,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 		}
 		if (desc_record->SetSqlDescType(desc_record->sql_desc_type)) {
 			return SetDiagnosticRecord(this, SQL_ERROR, "SQLSetDescField", "Inconsistent descriptor information.",
-			                           duckdb::SQLStateType::ST_HY021, this->dbc->GetDataSourceName());
+			                           sparcdb::SQLStateType::ST_HY021, this->dbc->GetDataSourceName());
 		}
 		return SQL_SUCCESS;
 	}
@@ -697,7 +697,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 		if (!IsIPD()) {
 			return ReturnInvalidFieldIdentifier(true, this);
 		}
-		desc_record->sql_desc_name = duckdb::OdbcUtils::ReadString(value_ptr, buffer_length);
+		desc_record->sql_desc_name = sparcdb::OdbcUtils::ReadString(value_ptr, buffer_length);
 		return SQL_SUCCESS;
 	}
 	case SQL_DESC_NUM_PREC_RADIX: {
@@ -749,7 +749,7 @@ SQLRETURN OdbcHandleDesc::SetDescField(SQLSMALLINT rec_number, SQLSMALLINT field
 		auto sql_type = *(SQLSMALLINT *)value_ptr;
 		if (desc_record->SetSqlDescType(sql_type)) {
 			return SetDiagnosticRecord(this, SQL_ERROR, "SQLSetDescField", "Inconsistent descriptor information.",
-			                           duckdb::SQLStateType::ST_HY021, this->dbc->GetDataSourceName());
+			                           sparcdb::SQLStateType::ST_HY021, this->dbc->GetDataSourceName());
 		}
 		return SQL_SUCCESS;
 	}
@@ -849,7 +849,7 @@ SQLRETURN DescRecord::SetSqlDataType(SQLSMALLINT type) {
 }
 
 SQLRETURN DescRecord::SetSqlDescType(SQLSMALLINT type) {
-	vector<duckdb::OdbcTypeInfo> vec_typeinfo;
+	vector<sparcdb::OdbcTypeInfo> vec_typeinfo;
 	ApiInfo::FindDataType(type, vec_typeinfo);
 	if (vec_typeinfo.empty()) {
 		return SQL_ERROR; // handled
@@ -875,7 +875,7 @@ SQLRETURN DescRecord::SetSqlDescType(SQLSMALLINT type) {
 	return SQL_SUCCESS;
 }
 
-void DescRecord::SetDescUnsignedField(const duckdb::LogicalType &type) {
+void DescRecord::SetDescUnsignedField(const sparcdb::LogicalType &type) {
 	// TRUE if the column is unsigned, or non-numeric or
 	// UTINYINT, USMALLINT, UINTEGER, UBIGINT
 	if (sql_desc_unsigned == -1 || (type.id() >= LogicalTypeId::UTINYINT && type.id() <= LogicalTypeId::UBIGINT)) {

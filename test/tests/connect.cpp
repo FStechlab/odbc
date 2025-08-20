@@ -28,8 +28,8 @@ void ConnectWithoutDSN(SQLHANDLE &env, SQLHANDLE &dbc) {
 
 // Connect to a database with extra keywords provided by Power Query SDK
 void ConnectWithPowerQuerySDK(SQLHANDLE &env, SQLHANDLE &dbc) {
-	std::string conn_str = "DRIVER={DuckDB Driver};database=" + GetTesterDirectory() + ";" +
-	                       "custom_user_agent=powerbi/v0.0(DuckDB);" + "Trusted_Connection=yes;" + "UID=user1;" +
+	std::string conn_str = "DRIVER={SparcDB Driver};database=" + GetTesterDirectory() + ";" +
+	                       "custom_user_agent=powerbi/v0.0(SparcDB);" + "Trusted_Connection=yes;" + "UID=user1;" +
 	                       "PWD=password1;" + "allow_unsigned_extensions=true;";
 	std::vector<SQLCHAR> out_str_vec;
 	out_str_vec.resize(1024);
@@ -53,8 +53,8 @@ void ConnectWithPowerQuerySDK(SQLHANDLE &env, SQLHANDLE &dbc) {
 }
 
 void ConnectWithPowerQuerySDKWide(SQLHANDLE &env, SQLHANDLE &dbc) {
-	std::string conn_str = "DRIVER={DuckDB Driver};database=" + GetTesterDirectory() + ";" +
-	                       "custom_user_agent=powerbi/v0.0(DuckDB);" + "Trusted_Connection=yes;" + "UID=user1;" +
+	std::string conn_str = "DRIVER={SparcDB Driver};database=" + GetTesterDirectory() + ";" +
+	                       "custom_user_agent=powerbi/v0.0(SparcDB);" + "Trusted_Connection=yes;" + "UID=user1;" +
 	                       "PWD=password1;" + "allow_unsigned_extensions=true;";
 	SQLWCHAR wstr[1024];
 	SQLSMALLINT wstr_len;
@@ -83,7 +83,7 @@ void ConnectWithPowerQuerySDKWide(SQLHANDLE &env, SQLHANDLE &dbc) {
 void ConnectWithIncorrectParam(std::string param) {
 	SQLHANDLE env;
 	SQLHANDLE dbc;
-	std::string dsn = "DSN=duckdbmemory;" + param;
+	std::string dsn = "DSN=sparcdbmemory;" + param;
 	SQLCHAR str[1024];
 	SQLSMALLINT strl;
 
@@ -102,8 +102,8 @@ void ConnectWithIncorrectParam(std::string param) {
 	std::string state;
 	std::string message;
 	ACCESS_DIAGNOSTIC(state, message, dbc, SQL_HANDLE_DBC);
-	REQUIRE(duckdb::StringUtil::Contains(message, "Invalid keyword"));
-	REQUIRE(duckdb::StringUtil::Contains(message, "Did you mean: "));
+	REQUIRE(sparcdb::StringUtil::Contains(message, "Invalid keyword"));
+	REQUIRE(sparcdb::StringUtil::Contains(message, "Did you mean: "));
 
 	DISCONNECT_FROM_DATABASE(env, dbc);
 }
@@ -111,7 +111,7 @@ void ConnectWithIncorrectParam(std::string param) {
 // Test sending incorrect parameters to SQLDriverConnect
 static void TestIncorrectParams() {
 	ConnectWithIncorrectParam("UnsignedAttribute=true");
-	ConnectWithIncorrectParam("dtabase=test.duckdb");
+	ConnectWithIncorrectParam("dtabase=test.sparcdb");
 	ConnectWithIncorrectParam("this_doesnt_exist=?");
 }
 
@@ -148,10 +148,10 @@ static void SetConfig(const std::string &param, const std::string &setting, cons
 // Test setting different configs through the connection string
 static void TestSettingConfigs() {
 	// Test setting allow_unsigned_extensions
-	SetConfig("Database=" + GetTesterDirectory() + "test.duckdb;" + "allow_unsigned_extensions=true",
+	SetConfig("Database=" + GetTesterDirectory() + "test.sparcdb;" + "allow_unsigned_extensions=true",
 	          "allow_unsigned_extensions", "true");
 
-	SetConfig("Database=" + GetTesterDirectory() + "test.duckdb;" + "allow_unsigned_extensions=false",
+	SetConfig("Database=" + GetTesterDirectory() + "test.sparcdb;" + "allow_unsigned_extensions=false",
 	          "allow_unsigned_extensions", "false");
 
 	SetConfig("allow_unsigned_extensions=true", "allow_unsigned_extensions", "true");
@@ -159,10 +159,10 @@ static void TestSettingConfigs() {
 	SetConfig("allow_unsigned_extensions=false", "allow_unsigned_extensions", "false");
 
 	// Test setting access_mode
-	SetConfig("Database=" + GetTesterDirectory() + "test.duckdb;" + "access_mode=READ_ONLY", "access_mode",
+	SetConfig("Database=" + GetTesterDirectory() + "test.sparcdb;" + "access_mode=READ_ONLY", "access_mode",
 	          "READ_ONLY");
 
-	SetConfig("Database=" + GetTesterDirectory() + "test.duckdb;" + "access_mode=READ_WRITE", "access_mode",
+	SetConfig("Database=" + GetTesterDirectory() + "test.sparcdb;" + "access_mode=READ_WRITE", "access_mode",
 	          "READ_WRITE");
 
 	// Test handling unsupported connection string options
@@ -222,7 +222,7 @@ TEST_CASE("Test user_agent - in-memory database", "[odbc][useragent]") {
 	// Execute a simple query
 	EXECUTE_AND_CHECK(
 	    "SQLExecDirect (get user_agent)", hstmt, SQLExecDirect, hstmt,
-	    ConvertToSQLCHAR("SELECT regexp_matches(user_agent, '^duckdb/.*(.*) odbc') FROM pragma_user_agent()"), SQL_NTS);
+	    ConvertToSQLCHAR("SELECT regexp_matches(user_agent, '^sparcdb/.*(.*) odbc') FROM pragma_user_agent()"), SQL_NTS);
 
 	EXECUTE_AND_CHECK("SQLFetch (get user_agent)", hstmt, SQLFetch, hstmt);
 	DATA_CHECK(hstmt, 1, "true");
@@ -248,7 +248,7 @@ TEST_CASE("Test user_agent - named database", "[odbc][useragent]") {
 	// Execute a simple query
 	EXECUTE_AND_CHECK(
 	    "SQLExecDirect (get user_agent)", hstmt, SQLExecDirect, hstmt,
-	    ConvertToSQLCHAR("SELECT regexp_matches(user_agent, '^duckdb/.*(.*) odbc') FROM pragma_user_agent()"), SQL_NTS);
+	    ConvertToSQLCHAR("SELECT regexp_matches(user_agent, '^sparcdb/.*(.*) odbc') FROM pragma_user_agent()"), SQL_NTS);
 
 	EXECUTE_AND_CHECK("SQLFetch (get user_agent)", hstmt, SQLFetch, hstmt);
 	DATA_CHECK(hstmt, 1, "true");
@@ -259,7 +259,7 @@ TEST_CASE("Test user_agent - named database", "[odbc][useragent]") {
 	DISCONNECT_FROM_DATABASE(env, dbc);
 }
 
-// In-memory databases are a singleton from duckdb_odbc.hpp, so cannot have custom options
+// In-memory databases are a singleton from sparcdb_odbc.hpp, so cannot have custom options
 TEST_CASE("Test user_agent - named database, custom useragent", "[odbc][useragent]") {
 	SQLHANDLE env;
 	SQLHANDLE dbc;
@@ -276,7 +276,7 @@ TEST_CASE("Test user_agent - named database, custom useragent", "[odbc][useragen
 	EXECUTE_AND_CHECK(
 	    "SQLExecDirect (get user_agent)", hstmt, SQLExecDirect, hstmt,
 	    ConvertToSQLCHAR(
-	        "SELECT regexp_matches(user_agent, '^duckdb/.*(.*) odbc CUSTOM_STRING') FROM pragma_user_agent()"),
+	        "SELECT regexp_matches(user_agent, '^sparcdb/.*(.*) odbc CUSTOM_STRING') FROM pragma_user_agent()"),
 	    SQL_NTS);
 
 	EXECUTE_AND_CHECK("SQLFetch (get user_agent)", hstmt, SQLFetch, hstmt);

@@ -1,5 +1,5 @@
 #include "odbc_utils.hpp"
-#include "duckdb/common/string_util.hpp"
+#include "sparcdb/common/string_util.hpp"
 #include "sqlext.h"
 
 #include <sql.h>
@@ -11,13 +11,13 @@
 #include <time.h>
 #endif //!_WIN32
 
-#include "duckdb/common/vector.hpp"
+#include "sparcdb/common/vector.hpp"
 
 #include "handle_functions.hpp"
 #include "widechar.hpp"
 
-using duckdb::OdbcUtils;
-using duckdb::vector;
+using sparcdb::OdbcUtils;
+using sparcdb::vector;
 using std::string;
 
 string OdbcUtils::ReadString(const SQLPOINTER ptr, const SQLLEN len) {
@@ -65,7 +65,7 @@ string OdbcUtils::GetStringAsIdentifier(const string &str) {
 	} else {
 		// removing trailing blanks
 		str_ret = std::regex_replace(str, std::regex(" +$|( ) +"), "$1");
-		str_ret = duckdb::StringUtil::Upper(str_ret);
+		str_ret = sparcdb::StringUtil::Upper(str_ret);
 	}
 
 	return str_ret;
@@ -90,9 +90,9 @@ string OdbcUtils::ParseStringFilter(const string &filter_name, const string &fil
 	return filter;
 }
 
-string OdbcUtils::GetQueryDuckdbColumns(const string &catalog_filter, const string &schema_filter,
+string OdbcUtils::GetQuerySparcdbColumns(const string &catalog_filter, const string &schema_filter,
                                         const string &table_filter, const string &column_filter) {
-	string sql_duckdb_columns = R"(
+	string sql_sparcdb_columns = R"(
         SELECT * EXCLUDE (mapping, data_type_no_typmod)
         FROM (
             SELECT NULL::VARCHAR AS "TABLE_CAT",
@@ -198,24 +198,24 @@ string OdbcUtils::GetQueryDuckdbColumns(const string &catalog_filter, const stri
                 WHEN TRUE THEN 'YES'
                 ELSE ''
             END AS "IS_NULLABLE"
-            FROM duckdb_columns
+            FROM sparcdb_columns
         )
 	)";
 
-	sql_duckdb_columns += " WHERE ";
+	sql_sparcdb_columns += " WHERE ";
 	if (!catalog_filter.empty()) {
-		sql_duckdb_columns += catalog_filter + " AND ";
+		sql_sparcdb_columns += catalog_filter + " AND ";
 	}
 	if (!schema_filter.empty()) {
-		sql_duckdb_columns += schema_filter + " AND ";
+		sql_sparcdb_columns += schema_filter + " AND ";
 	}
 	if (!table_filter.empty()) {
-		sql_duckdb_columns += table_filter + " AND ";
+		sql_sparcdb_columns += table_filter + " AND ";
 	}
-	sql_duckdb_columns += column_filter;
+	sql_sparcdb_columns += column_filter;
 
 	// clang-format off
-	sql_duckdb_columns += R"(
+	sql_sparcdb_columns += R"(
 		ORDER BY
 			"TABLE_CAT",
 			"TABLE_SCHEM",
@@ -224,12 +224,12 @@ string OdbcUtils::GetQueryDuckdbColumns(const string &catalog_filter, const stri
 	)";
 	// clang-format on
 
-	return sql_duckdb_columns;
+	return sql_sparcdb_columns;
 }
 
-string OdbcUtils::GetQueryDuckdbTables(const string &schema_filter, const string &table_filter,
+string OdbcUtils::GetQuerySparcdbTables(const string &schema_filter, const string &table_filter,
                                        const string &table_type_filter) {
-	string sql_duckdb_tables = R"(
+	string sql_sparcdb_tables = R"(
 		SELECT
 			table_catalog::VARCHAR "TABLE_CAT",
 			table_schema "TABLE_SCHEM",
@@ -243,17 +243,17 @@ string OdbcUtils::GetQueryDuckdbTables(const string &schema_filter, const string
 			FROM information_schema.tables
 	)";
 
-	sql_duckdb_tables += " WHERE " + schema_filter + " AND " + table_filter;
+	sql_sparcdb_tables += " WHERE " + schema_filter + " AND " + table_filter;
 
 	if (!table_type_filter.empty()) {
 		if (table_type_filter != "'%'") {
-			sql_duckdb_tables += " AND table_type IN (" + table_type_filter + ") ";
+			sql_sparcdb_tables += " AND table_type IN (" + table_type_filter + ") ";
 		}
 	}
 
-	sql_duckdb_tables += "ORDER BY TABLE_TYPE, TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME";
+	sql_sparcdb_tables += "ORDER BY TABLE_TYPE, TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME";
 
-	return sql_duckdb_tables;
+	return sql_sparcdb_tables;
 }
 
 SQLUINTEGER OdbcUtils::SQLPointerToSQLUInteger(SQLPOINTER value) {
@@ -275,7 +275,7 @@ SQLCHAR *OdbcUtils::ConvertStringToSQLCHAR(const std::string &str) {
 template <typename INT_TYPE>
 static void WriteStringInternal(const SQLCHAR *utf8_data, std::size_t utf8_data_len, SQLWCHAR *out_buf, SQLLEN buf_len,
                                 INT_TYPE *out_len) {
-	auto utf16_vec = duckdb::widechar::utf8_to_utf16_lenient(utf8_data, utf8_data_len);
+	auto utf16_vec = sparcdb::widechar::utf8_to_utf16_lenient(utf8_data, utf8_data_len);
 	std::size_t buf_len_even = static_cast<std::size_t>(buf_len);
 	if ((buf_len % 2) != 0) {
 		buf_len_even -= 1;
@@ -300,32 +300,32 @@ static void WriteStringInternal(const SQLCHAR *utf8_data, std::size_t utf8_data_
 	}
 }
 
-void duckdb::OdbcUtils::WriteString(const std::string &utf8_str, SQLWCHAR *out_buf, SQLLEN buf_len_bytes,
+void sparcdb::OdbcUtils::WriteString(const std::string &utf8_str, SQLWCHAR *out_buf, SQLLEN buf_len_bytes,
                                     SQLSMALLINT *out_len_bytes) {
 	return WriteStringInternal(reinterpret_cast<const SQLCHAR *>(utf8_str.c_str()), utf8_str.length(), out_buf,
 	                           buf_len_bytes, out_len_bytes);
 }
 
-void duckdb::OdbcUtils::WriteString(const std::string &utf8_str, SQLWCHAR *out_buf, SQLLEN buf_len_bytes,
+void sparcdb::OdbcUtils::WriteString(const std::string &utf8_str, SQLWCHAR *out_buf, SQLLEN buf_len_bytes,
                                     SQLINTEGER *out_len_bytes) {
 	return WriteStringInternal(reinterpret_cast<const SQLCHAR *>(utf8_str.c_str()), utf8_str.length(), out_buf,
 	                           buf_len_bytes, out_len_bytes);
 }
 
-void duckdb::OdbcUtils::WriteString(const std::vector<SQLCHAR> &utf8_vec, std::size_t utf8_vec_len, SQLWCHAR *out_buf,
+void sparcdb::OdbcUtils::WriteString(const std::vector<SQLCHAR> &utf8_vec, std::size_t utf8_vec_len, SQLWCHAR *out_buf,
                                     SQLLEN buf_len_bytes, SQLSMALLINT *out_len_bytes) {
 	return WriteStringInternal(utf8_vec.data(), utf8_vec_len, out_buf, buf_len_bytes, out_len_bytes);
 }
 
-void duckdb::OdbcUtils::WriteString(const std::vector<SQLCHAR> &utf8_vec, std::size_t utf8_vec_len, SQLWCHAR *out_buf,
+void sparcdb::OdbcUtils::WriteString(const std::vector<SQLCHAR> &utf8_vec, std::size_t utf8_vec_len, SQLWCHAR *out_buf,
                                     SQLLEN buf_len_bytes, SQLINTEGER *out_len_bytes) {
 	return WriteStringInternal(utf8_vec.data(), utf8_vec_len, out_buf, buf_len_bytes, out_len_bytes);
 }
 
-int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc_micros) {
+int64_t sparcdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc_micros) {
 
 	// Casting here to not complicate header dependencies
-	auto hstmt = reinterpret_cast<duckdb::OdbcHandleStmt *>(hstmt_ptr);
+	auto hstmt = reinterpret_cast<sparcdb::OdbcHandleStmt *>(hstmt_ptr);
 
 #ifdef _WIN32
 
@@ -346,7 +346,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_fttt == 0) {
 		std::string msg = "FileTimeToSystemTime failed, input value: " + std::to_string(utc_micros) +
 		                  ", error code: " + std::to_string(GetLastError());
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -357,7 +357,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_tzinfo == TIME_ZONE_ID_INVALID) {
 		std::string msg = "GetTimeZoneInformation failed, input value: " + std::to_string(utc_micros) +
 		                  ", error code: " + std::to_string(GetLastError());
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -368,7 +368,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_tzspec == 0) {
 		std::string msg = "SystemTimeToTzSpecificLocalTime failed, input value: " + std::to_string(utc_micros) +
 		                  ", error code: " + std::to_string(GetLastError());
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -379,7 +379,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_sttft == 0) {
 		std::string msg = "SystemTimeToFileTime failed, input value: " + std::to_string(utc_micros) +
 		                  ", error code: " + std::to_string(GetLastError());
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -404,7 +404,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_gmt == nullptr) {
 		std::string msg =
 		    "gmtime_r failed, input value: " + std::to_string(utc_micros) + ", error code: " + std::to_string(errno);
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -416,7 +416,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (res_local == nullptr) {
 		std::string msg =
 		    "localtime_r failed, input value: " + std::to_string(utc_micros) + ", error code: " + std::to_string(errno);
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -428,7 +428,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (local_time == -1) {
 		std::string msg = "mktime local failed, input value: " + std::to_string(utc_micros) +
 		                  ", error code: " + std::to_string(errno);
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}
@@ -436,7 +436,7 @@ int64_t duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(HSTMT hstmt_ptr, int64_t utc
 	if (utc_time == -1) {
 		std::string msg =
 		    "mktime utc failed, input value: " + std::to_string(utc_micros) + ", error code: " + std::to_string(errno);
-		duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, duckdb::SQLStateType::ST_HY000,
+		sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "timezone", msg, sparcdb::SQLStateType::ST_HY000,
 		                            hstmt->dbc->GetDataSourceName());
 		return 0;
 	}

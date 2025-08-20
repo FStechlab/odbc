@@ -179,7 +179,7 @@ void CheckForErrorAndDiagnosticRecord(const SQLRETURN ret, const SQLHANDLE handl
 	std::string message;
 	ACCESS_DIAGNOSTIC(state, message, handle, handle_type);
 	REQUIRE(state == "HYC00");
-	REQUIRE(duckdb::StringUtil::Contains(message, "not implemented"));
+	REQUIRE(sparcdb::StringUtil::Contains(message, "not implemented"));
 }
 
 // The following functions are stubs that should return an error.

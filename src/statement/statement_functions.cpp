@@ -10,41 +10,41 @@
 #include "jdbc_statement.hpp"
 #include "debug_segv.hpp"
 
-#include "duckdb/common/types/timestamp.hpp"
-#include "duckdb/common/types/decimal.hpp"
-#include "duckdb/common/types/string_type.hpp"
-#include "duckdb/common/operator/cast_operators.hpp"
-#include "duckdb/common/operator/decimal_cast_operators.hpp"
-#include "duckdb/common/types/blob.hpp"
-#include "duckdb/common/types/date.hpp"
-#include "duckdb/common/types/time.hpp"
-#include "duckdb/common/types/timestamp.hpp"
-#include "duckdb/common/string.hpp"
-#include "duckdb/common/vector.hpp"
-#include "duckdb/common/enum_util.hpp"
-#include "duckdb/main/prepared_statement_data.hpp"
+#include "sparcdb/common/types/timestamp.hpp"
+#include "sparcdb/common/types/decimal.hpp"
+#include "sparcdb/common/types/string_type.hpp"
+#include "sparcdb/common/operator/cast_operators.hpp"
+#include "sparcdb/common/operator/decimal_cast_operators.hpp"
+#include "sparcdb/common/types/blob.hpp"
+#include "sparcdb/common/types/date.hpp"
+#include "sparcdb/common/types/time.hpp"
+#include "sparcdb/common/types/timestamp.hpp"
+#include "sparcdb/common/string.hpp"
+#include "sparcdb/common/vector.hpp"
+#include "sparcdb/common/enum_util.hpp"
+#include "sparcdb/main/prepared_statement_data.hpp"
 
-using duckdb::date_t;
-using duckdb::Decimal;
-using duckdb::DecimalType;
-using duckdb::dtime_t;
-using duckdb::EnumUtil;
-using duckdb::hugeint_t;
-using duckdb::interval_t;
-using duckdb::LogicalType;
-using duckdb::LogicalTypeId;
-using duckdb::OdbcDiagnostic;
-using duckdb::OdbcInterval;
-using duckdb::OdbcUtils;
-using duckdb::SQLStateType;
-using duckdb::Store;
-using duckdb::string;
-using duckdb::string_t;
-using duckdb::Timestamp;
-using duckdb::timestamp_t;
-using duckdb::vector;
+using sparcdb::date_t;
+using sparcdb::Decimal;
+using sparcdb::DecimalType;
+using sparcdb::dtime_t;
+using sparcdb::EnumUtil;
+using sparcdb::hugeint_t;
+using sparcdb::interval_t;
+using sparcdb::LogicalType;
+using sparcdb::LogicalTypeId;
+using sparcdb::OdbcDiagnostic;
+using sparcdb::OdbcInterval;
+using sparcdb::OdbcUtils;
+using sparcdb::SQLStateType;
+using sparcdb::Store;
+using sparcdb::string;
+using sparcdb::string_t;
+using sparcdb::Timestamp;
+using sparcdb::timestamp_t;
+using sparcdb::vector;
 
-string duckdb::GetQueryAsString(duckdb::OdbcHandleStmt *hstmt, SQLCHAR *statement_text, SQLINTEGER text_length) {
+string sparcdb::GetQueryAsString(sparcdb::OdbcHandleStmt *hstmt, SQLCHAR *statement_text, SQLINTEGER text_length) {
 	if (hstmt->stmt) {
 		hstmt->stmt.reset();
 	}
@@ -57,7 +57,7 @@ string duckdb::GetQueryAsString(duckdb::OdbcHandleStmt *hstmt, SQLCHAR *statemen
 	return OdbcUtils::ReadString(statement_text, text_length);
 }
 
-SQLRETURN duckdb::FinalizeStmt(duckdb::OdbcHandleStmt *hstmt) {
+SQLRETURN sparcdb::FinalizeStmt(sparcdb::OdbcHandleStmt *hstmt) {
 	if (hstmt->stmt->HasError()) {
 		return SetDiagnosticRecord(hstmt, SQL_ERROR, "PrepareStmt", hstmt->stmt->error.Message(),
 		                           SQLStateType::ST_42000, hstmt->dbc->GetDataSourceName());
@@ -94,7 +94,7 @@ SQLRETURN duckdb::FinalizeStmt(duckdb::OdbcHandleStmt *hstmt) {
 
 //! Execute stmt in a batch manner while there is a parameter set to process,
 //! the stmt is executed multiple times when there is a bound array of parameters in INSERT and UPDATE statements
-SQLRETURN duckdb::BatchExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
+SQLRETURN sparcdb::BatchExecuteStmt(sparcdb::OdbcHandleStmt *hstmt) {
 	SQLRETURN ret = SQL_SUCCESS;
 	do {
 		ret = SingleExecuteStmt(hstmt);
@@ -130,7 +130,7 @@ SQLRETURN duckdb::BatchExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
 }
 
 //! Execute statement only once
-SQLRETURN duckdb::SingleExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
+SQLRETURN sparcdb::SingleExecuteStmt(sparcdb::OdbcHandleStmt *hstmt) {
 	if (hstmt->res) {
 		hstmt->res.reset();
 	}
@@ -141,7 +141,7 @@ SQLRETURN duckdb::SingleExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
 		*hstmt->rows_fetched_ptr = 0;
 	}
 
-	duckdb::vector<Value> values;
+	sparcdb::vector<Value> values;
 	SQLRETURN ret = hstmt->param_desc->GetParamValues(values);
 	if (ret == SQL_NEED_DATA || ret == SQL_ERROR) {
 		return ret;
@@ -150,8 +150,8 @@ SQLRETURN duckdb::SingleExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
 	hstmt->res = hstmt->stmt->Execute(values);
 
 	if (hstmt->res->HasError()) {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SingleExecuteStmt", hstmt->res->GetError(),
-		                                   duckdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SingleExecuteStmt", hstmt->res->GetError(),
+		                                   sparcdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
 	}
 	hstmt->open = true;
 	if (ret == SQL_STILL_EXECUTING) {
@@ -160,7 +160,7 @@ SQLRETURN duckdb::SingleExecuteStmt(duckdb::OdbcHandleStmt *hstmt) {
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fetch_orientation, SQLLEN fetch_offset) {
+SQLRETURN sparcdb::FetchStmtResult(sparcdb::OdbcHandleStmt *hstmt, SQLSMALLINT fetch_orientation, SQLLEN fetch_offset) {
     {
         std::ofstream err("C:\\temp\\datasparc_error.log", std::ios::app);
         if (err.is_open()) {
@@ -236,7 +236,7 @@ SQLRETURN duckdb::FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fet
                             reinterpret_cast<char *>(bound_col.strlen_or_ind) + (r * row_bind_type));
                     }
 
-                    SQLRETURN col_ret = duckdb::GetDataStmtResult(
+                    SQLRETURN col_ret = sparcdb::GetDataStmtResult(
                         hstmt,
                         static_cast<SQLUSMALLINT>(col_idx + 1),
                         bound_col.type,
@@ -283,7 +283,7 @@ SQLRETURN duckdb::FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fet
                 if (!bound_col.ptr) {
                     continue;
                 }
-                SQLRETURN col_ret = duckdb::GetDataStmtResult(
+                SQLRETURN col_ret = sparcdb::GetDataStmtResult(
                     hstmt,
                     static_cast<SQLUSMALLINT>(col_idx + 1),
                     bound_col.type,
@@ -316,7 +316,7 @@ SQLRETURN duckdb::FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fet
     }
 	
     // logging removed
-	// Fallback to DuckDB implementation
+	// Fallback to SparcDB implementation
 	SQLRETURN ret = hstmt->odbc_fetcher->Fetch(hstmt, fetch_orientation, fetch_offset);
     if (!SQL_SUCCEEDED(ret)) {
         return ret;
@@ -329,47 +329,47 @@ SQLRETURN duckdb::FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fet
 
 //! Static fuctions used by GetDataStmtResult //
 
-static SQLRETURN ValidateType(LogicalTypeId input, LogicalTypeId expected, duckdb::OdbcHandleStmt *hstmt) {
+static SQLRETURN ValidateType(LogicalTypeId input, LogicalTypeId expected, sparcdb::OdbcHandleStmt *hstmt) {
 	if (input != expected) {
 		string msg = "Type mismatch error: received " + EnumUtil::ToString(input) + ", but expected " +
 		             EnumUtil::ToString(expected);
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "ValidateType", msg, SQLStateType::ST_07006,
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "ValidateType", msg, SQLStateType::ST_07006,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
 	return SQL_SUCCESS;
 }
 
 static SQLRETURN ThrowInvalidCast(const string &component, const LogicalType &from_type, const LogicalType &to_type,
-                                  duckdb::OdbcHandleStmt *hstmt) {
+                                  sparcdb::OdbcHandleStmt *hstmt) {
 	string msg = "Not implemented Error: Unimplemented type for cast (" + from_type.ToString() + " -> " +
 	             to_type.ToString() + ")";
 
-	return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, component, msg, SQLStateType::ST_22007,
+	return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, component, msg, SQLStateType::ST_22007,
 	                                   hstmt->dbc->GetDataSourceName());
 }
 
 template <class SRC, class DEST = SRC>
-static SQLRETURN GetInternalValue(duckdb::OdbcHandleStmt *hstmt, const duckdb::Value &val, const LogicalType &type,
+static SQLRETURN GetInternalValue(sparcdb::OdbcHandleStmt *hstmt, const sparcdb::Value &val, const LogicalType &type,
                                   SQLPOINTER target_value_ptr, SQLLEN *str_len_or_ind_ptr) {
 	// https://docs.microsoft.com/en-us/sql/odbc/reference/syntax/sqlbindcol-function
 	// When the driver returns fixed-length data, such as an integer or a date structure, the driver ignores
 	// BufferLength... D_ASSERT(((size_t)buffer_length) >= sizeof(DEST));
 	try {
 		auto casted_value = val.CastAs(*hstmt->dbc->conn->context, type).GetValue<SRC>();
-		Store<DEST>(casted_value, (duckdb::data_ptr_t)target_value_ptr);
+		Store<DEST>(casted_value, (sparcdb::data_ptr_t)target_value_ptr);
 		if (str_len_or_ind_ptr) {
 			*str_len_or_ind_ptr = sizeof(casted_value);
 		}
 		return SQL_SUCCESS;
 	} catch (std::exception &ex) {
-		duckdb::ErrorData parsed_error(ex);
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetInternalValue", parsed_error.RawMessage(),
+		sparcdb::ErrorData parsed_error(ex);
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetInternalValue", parsed_error.RawMessage(),
 		                                   SQLStateType::ST_07006, hstmt->dbc->GetDataSourceName());
 	}
 }
 
 template <class CAST_OP, typename TARGET_TYPE, class CAST_FUNC = std::function<timestamp_t(int64_t)>>
-static bool CastTimestampValue(duckdb::OdbcHandleStmt *hstmt, const duckdb::Value &val, TARGET_TYPE &target,
+static bool CastTimestampValue(sparcdb::OdbcHandleStmt *hstmt, const sparcdb::Value &val, TARGET_TYPE &target,
                                CAST_FUNC cast_timestamp_fun) {
 	try {
 		auto input = val.GetValue<int64_t>();
@@ -381,8 +381,8 @@ static bool CastTimestampValue(duckdb::OdbcHandleStmt *hstmt, const duckdb::Valu
 		target = CAST_OP::template Operation<timestamp_t, TARGET_TYPE>(timestamp);
 		return true;
 	} catch (std::exception &ex) {
-		duckdb::ErrorData parsed_error(ex);
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "CastTimestampValue", parsed_error.RawMessage(),
+		sparcdb::ErrorData parsed_error(ex);
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "CastTimestampValue", parsed_error.RawMessage(),
 		                                   SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
 	}
 }
@@ -399,12 +399,12 @@ static bool CastTimestampValue(duckdb::OdbcHandleStmt *hstmt, const duckdb::Valu
 //  - SQL_CHAR: 1 byte
 //  - SQL_BINARY: None
 template <typename CHAR_TYPE>
-static SQLRETURN GetVariableValue(SQLUSMALLINT col_idx, duckdb::OdbcHandleStmt *hstmt, SQLPOINTER target_value_ptr,
+static SQLRETURN GetVariableValue(SQLUSMALLINT col_idx, sparcdb::OdbcHandleStmt *hstmt, SQLPOINTER target_value_ptr,
                                   SQLLEN buffer_length, SQLLEN *str_len_or_ind_ptr, CHAR_TYPE *val_buf,
                                   std::size_t val_buf_len_bytes, bool null_terminate = true) {
 
 	// Reset stored length if the column has changed
-	hstmt->odbc_fetcher->SetLastFetchedVariableVal(static_cast<duckdb::row_t>(col_idx));
+	hstmt->odbc_fetcher->SetLastFetchedVariableVal(static_cast<sparcdb::row_t>(col_idx));
 
 	// Get the length of the part of the field that was returned previously
 	std::size_t last_len = hstmt->odbc_fetcher->GetLastFetchedLength();
@@ -418,8 +418,8 @@ static SQLRETURN GetVariableValue(SQLUSMALLINT col_idx, duckdb::OdbcHandleStmt *
 	// Note that the driver counts the null-termination character when returning character data to *TargetValuePtr.
 	// *TargetValuePtr must therefore contain space for the null-termination character.
 	if (null_terminate && buffer_length < sizeof(CHAR_TYPE)) {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
-		                                   duckdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
+		                                   sparcdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
 	}
 
 	// Reserve space for null-termination if necessary
@@ -437,8 +437,8 @@ static SQLRETURN GetVariableValue(SQLUSMALLINT col_idx, duckdb::OdbcHandleStmt *
 			*str_len_or_ind_ptr = static_cast<SQLLEN>(remaining_len);
 			return SQL_SUCCESS;
 		}
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Could not set StrLen_or_IndPtr",
-		                                   duckdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Could not set StrLen_or_IndPtr",
+		                                   sparcdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
 	}
 
 	// Expect that remaining data fits the buffer
@@ -448,11 +448,11 @@ static SQLRETURN GetVariableValue(SQLUSMALLINT col_idx, duckdb::OdbcHandleStmt *
 	// If buffer is too small - more calls from client will be required
 	if (out_len > buffer_effective_size) {
 		out_len = buffer_effective_size;
-		ret = duckdb::SetDiagnosticRecord(
+		ret = sparcdb::SetDiagnosticRecord(
 		    hstmt, SQL_SUCCESS_WITH_INFO, "SQLGetData",
 		    "Not all the data for the specified column could be retrieved, the length of the data remaining in the "
 		    "specific column prior to the current call to SQLGetData is returned in *StrLen_or_IndPtr.",
-		    duckdb::SQLStateType::ST_01004, hstmt->dbc->GetDataSourceName());
+		    sparcdb::SQLStateType::ST_01004, hstmt->dbc->GetDataSourceName());
 	}
 
 	// Copy the data
@@ -550,7 +550,7 @@ static SQLSMALLINT resolve_default_type(LogicalTypeId typeId, SQLLEN max_len) {
 	}
 }
 
-SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_param_num, SQLSMALLINT target_type,
+SQLRETURN sparcdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_param_num, SQLSMALLINT target_type,
                                     SQLPOINTER target_value_ptr, SQLLEN buffer_length, SQLLEN *str_len_or_ind_ptr) {
 	if (!target_value_ptr && !OdbcUtils::IsCharType(target_type)) {
 		return SQL_ERROR;
@@ -561,8 +561,8 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
         // ODBC column_number is 1-based; JDBC getString(int) also expects 1-based
         SQLUSMALLINT col_1_based = col_or_param_num;
         if (col_1_based < 1) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Invalid column index",
-                                               duckdb::SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Invalid column index",
+                                               sparcdb::SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
         }
 
         std::string jdbc_value = hstmt->dbc->jdbc_bridge->GetColumnValue((int)col_1_based);
@@ -581,7 +581,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
         switch (target_type) {
         case SQL_C_WCHAR: {
             // Convert UTF-8 to UTF-16 and copy directly (do not use OdbcFetch chunk state)
-            auto utf16_vec = duckdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(jdbc_value.c_str()),
+            auto utf16_vec = sparcdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(jdbc_value.c_str()),
                                                                      jdbc_value.length());
             SQLLEN total_bytes = (SQLLEN)(utf16_vec.size() * sizeof(SQLWCHAR));
             if (!target_value_ptr) {
@@ -589,8 +589,8 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 return SQL_SUCCESS;
             }
             if (buffer_length < (SQLLEN)sizeof(SQLWCHAR)) {
-                return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
-                                                   duckdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
+                return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
+                                                   sparcdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
             }
             SQLLEN copy_bytes = total_bytes;
             SQLLEN effective = buffer_length - (SQLLEN)sizeof(SQLWCHAR);
@@ -610,8 +610,8 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 return SQL_SUCCESS;
             }
             if (buffer_length < 1) {
-                return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
-                                                   duckdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
+                return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
+                                                   sparcdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
             }
             SQLLEN effective = buffer_length - 1;
             SQLLEN copy_bytes = total_bytes;
@@ -791,9 +791,9 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 if (str_len_or_ind_ptr) *str_len_or_ind_ptr = (SQLLEN)sizeof(DATE_STRUCT);
                 return SQL_SUCCESS;
             }
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
                                                std::string("Failed to parse DATE from JDBC string: '") + s + "'",
-                                               duckdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
+                                               sparcdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
         }
         case SQL_C_TYPE_TIME: {
             if (!target_value_ptr) {
@@ -808,9 +808,9 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 if (str_len_or_ind_ptr) *str_len_or_ind_ptr = (SQLLEN)sizeof(TIME_STRUCT);
                 return SQL_SUCCESS;
             }
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
                                                std::string("Failed to parse TIME from JDBC string: '") + jdbc_value + "'",
-                                               duckdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
+                                               sparcdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
         }
         case SQL_C_TYPE_TIMESTAMP: {
             if (!target_value_ptr) {
@@ -835,9 +835,9 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 if (str_len_or_ind_ptr) *str_len_or_ind_ptr = (SQLLEN)sizeof(TIMESTAMP_STRUCT);
                 return SQL_SUCCESS;
             }
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData",
                                                std::string("Failed to parse TIMESTAMP from JDBC string: '") + jdbc_value + "'",
-                                               duckdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
+                                               sparcdb::SQLStateType::ST_22007, hstmt->dbc->GetDataSourceName());
         }
         default: {
             // For metadata, return as string by default if a character buffer was provided; otherwise unsupported
@@ -848,8 +848,8 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                     return SQL_SUCCESS;
                 }
                 if (buffer_length < 1) {
-                    return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
-                                                       duckdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
+                    return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "TargetValuePtr size is insufficient",
+                                                       sparcdb::SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
                 }
                 SQLLEN effective = buffer_length - 1;
                 SQLLEN copy_bytes = total_bytes;
@@ -859,13 +859,13 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
                 if (str_len_or_ind_ptr) *str_len_or_ind_ptr = total_bytes;
                 return (copy_bytes < total_bytes) ? SQL_SUCCESS_WITH_INFO : SQL_SUCCESS;
             }
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Unsupported target type for JDBC",
-                                               duckdb::SQLStateType::ST_HY004, hstmt->dbc->GetDataSourceName());
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetData", "Unsupported target type for JDBC",
+                                               sparcdb::SQLStateType::ST_HY004, hstmt->dbc->GetDataSourceName());
         }
         }
     }
 
-	// Fallback to DuckDB implementation
+	// Fallback to SparcDB implementation
 	Value val;
 	if (col_or_param_num > 0) {
 		// Prevent underflow
@@ -881,7 +881,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 	}
 	if (val.type().id() == LogicalType::TIMESTAMP_TZ) {
 		int64_t utc_micros = val.GetValue<int64_t>();
-		int64_t utc_offset_micros = duckdb::OdbcUtils::GetUTCOffsetMicrosFromOS(hstmt, utc_micros);
+		int64_t utc_offset_micros = sparcdb::OdbcUtils::GetUTCOffsetMicrosFromOS(hstmt, utc_micros);
 		val = Value::TIMESTAMP(timestamp_t(utc_micros + utc_offset_micros));
 	}
 
@@ -931,7 +931,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 	case SQL_C_WCHAR: {
 		std::string val_str = val.GetValue<std::string>();
 		// We need to convert the result to UTF-16 to get its length (in bytes) even if we are not going to return it
-		auto utf16_vec = duckdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(val_str.c_str()),
+		auto utf16_vec = sparcdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(val_str.c_str()),
 		                                                         val_str.length());
 		return GetVariableValue(col_or_param_num, hstmt, target_value_ptr, buffer_length, str_len_or_ind_ptr,
 		                        utf16_vec.data(), utf16_vec.size() * sizeof(SQLWCHAR));
@@ -939,7 +939,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 	// case SQL_C_VARBOOKMARK: // same ODBC type (\\TODO we don't support bookmark types)
 	case SQL_C_BINARY: {
 		// treating binary values as BLOB type
-		std::string blob = duckdb::Blob::ToBlob(duckdb::string_t(val.GetValue<string>().c_str()));
+		std::string blob = sparcdb::Blob::ToBlob(sparcdb::string_t(val.GetValue<string>().c_str()));
 		return GetVariableValue(col_or_param_num, hstmt, target_value_ptr, buffer_length, str_len_or_ind_ptr,
 		                        blob.c_str(), blob.length(), false);
 	}
@@ -954,7 +954,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 		}
 
 		SQL_NUMERIC_STRUCT *numeric = (SQL_NUMERIC_STRUCT *)target_value_ptr;
-		auto dataptr = (duckdb::data_ptr_t)numeric->val;
+		auto dataptr = (sparcdb::data_ptr_t)numeric->val;
 		// reset numeric val to remove some garbage
 		memset(dataptr, '\0', SQL_MAX_NUMERIC_LEN);
 
@@ -988,7 +988,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 		string_t str_t(str_val.c_str(), static_cast<uint32_t>(width));
 		if (numeric->precision <= Decimal::MAX_WIDTH_INT64) {
 			int64_t val_i64;
-			if (!duckdb::TryCast::Operation(str_t, val_i64)) {
+			if (!sparcdb::TryCast::Operation(str_t, val_i64)) {
 				return SQL_ERROR;
 			}
 			memcpy(dataptr, &val_i64, sizeof(val_i64));
@@ -996,7 +996,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			hugeint_t huge_int;
 			string error_message;
 			CastParameters parameters(false, &error_message);
-			if (!duckdb::TryCastToDecimal::Operation<string_t, hugeint_t>(str_t, huge_int, parameters,
+			if (!sparcdb::TryCastToDecimal::Operation<string_t, hugeint_t>(str_t, huge_int, parameters,
 			                                                              numeric->precision, numeric->scale)) {
 				return SQL_ERROR;
 			}
@@ -1016,25 +1016,25 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			date = val.GetValue<date_t>();
 			break;
 		case LogicalTypeId::TIMESTAMP_SEC: {
-			if (!CastTimestampValue<duckdb::Cast, date_t>(hstmt, val, date, duckdb::Timestamp::FromEpochSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, date_t>(hstmt, val, date, sparcdb::Timestamp::FromEpochSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_MS: {
-			if (!CastTimestampValue<duckdb::Cast, date_t>(hstmt, val, date, duckdb::Timestamp::FromEpochMs)) {
+			if (!CastTimestampValue<sparcdb::Cast, date_t>(hstmt, val, date, sparcdb::Timestamp::FromEpochMs)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP: {
-			if (!CastTimestampValue<duckdb::Cast, date_t>(hstmt, val, date, duckdb::Timestamp::FromEpochMicroSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, date_t>(hstmt, val, date, sparcdb::Timestamp::FromEpochMicroSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_NS: {
-			if (!CastTimestampValue<duckdb::Cast, date_t>(hstmt, val, date, duckdb::Timestamp::FromEpochNanoSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, date_t>(hstmt, val, date, sparcdb::Timestamp::FromEpochNanoSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
@@ -1044,7 +1044,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			auto str_input = string_t(val_str);
 			if (!TryCast::Operation<string_t, date_t>(str_input, date)) {
 				auto msg = CastExceptionText<string_t, date_t>(str_input);
-				return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
+				return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
 				                                   hstmt->dbc->GetDataSourceName());
 			}
 			break;
@@ -1071,26 +1071,26 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			time = val.GetValue<dtime_t>();
 			break;
 		case LogicalTypeId::TIMESTAMP_SEC: {
-			if (!CastTimestampValue<duckdb::Cast, dtime_t>(hstmt, val, time, duckdb::Timestamp::FromEpochSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, dtime_t>(hstmt, val, time, sparcdb::Timestamp::FromEpochSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_MS: {
-			if (!CastTimestampValue<duckdb::Cast, dtime_t>(hstmt, val, time, duckdb::Timestamp::FromEpochMs)) {
+			if (!CastTimestampValue<sparcdb::Cast, dtime_t>(hstmt, val, time, sparcdb::Timestamp::FromEpochMs)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP: {
-			if (!CastTimestampValue<duckdb::Cast, dtime_t>(hstmt, val, time,
-			                                               duckdb::Timestamp::FromEpochMicroSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, dtime_t>(hstmt, val, time,
+			                                               sparcdb::Timestamp::FromEpochMicroSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_NS: {
-			if (!CastTimestampValue<duckdb::Cast, dtime_t>(hstmt, val, time, duckdb::Timestamp::FromEpochNanoSeconds)) {
+			if (!CastTimestampValue<sparcdb::Cast, dtime_t>(hstmt, val, time, sparcdb::Timestamp::FromEpochNanoSeconds)) {
 				return SQL_ERROR;
 			}
 			break;
@@ -1100,7 +1100,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			auto str_input = string_t(val_str);
 			if (!TryCast::Operation<string_t, dtime_t>(str_input, time)) {
 				auto msg = CastExceptionText<string_t, dtime_t>(str_input);
-				return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
+				return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
 				                                   hstmt->dbc->GetDataSourceName());
 			}
 			break;
@@ -1111,7 +1111,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 
 		SQL_TIME_STRUCT *time_struct = (SQL_TIME_STRUCT *)target_value_ptr;
 		int32_t hour, minute, second, micros;
-		duckdb::Time::Convert(time, hour, minute, second, micros);
+		sparcdb::Time::Convert(time, hour, minute, second, micros);
 
 		time_struct->hour = hour;
 		time_struct->minute = minute;
@@ -1130,7 +1130,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			if (!Timestamp::IsFinite(timestamp)) {
 				break;
 			}
-			timestamp = duckdb::Timestamp::FromEpochSeconds(timestamp.value);
+			timestamp = sparcdb::Timestamp::FromEpochSeconds(timestamp.value);
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_MS: {
@@ -1139,12 +1139,12 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			if (!Timestamp::IsFinite(timestamp)) {
 				break;
 			}
-			timestamp = duckdb::Timestamp::FromEpochMs(timestamp.value);
+			timestamp = sparcdb::Timestamp::FromEpochMs(timestamp.value);
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP: {
 			timestamp = timestamp_t(val.GetValue<int64_t>());
-			timestamp = duckdb::Timestamp::FromEpochMicroSeconds(timestamp.value);
+			timestamp = sparcdb::Timestamp::FromEpochMicroSeconds(timestamp.value);
 			break;
 		}
 		case LogicalTypeId::TIMESTAMP_NS: {
@@ -1153,14 +1153,14 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			if (!Timestamp::IsFinite(timestamp)) {
 				break;
 			}
-			timestamp = duckdb::Timestamp::FromEpochNanoSeconds(timestamp.value);
+			timestamp = sparcdb::Timestamp::FromEpochNanoSeconds(timestamp.value);
 			break;
 		}
 		case LogicalTypeId::DATE: {
 			auto date_input = val.GetValue<date_t>();
 			if (!TryCast::Operation<date_t, timestamp_t>(date_input, timestamp)) {
 				auto msg = CastExceptionText<date_t, timestamp_t>(date_input);
-				return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
+				return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
 				                                   hstmt->dbc->GetDataSourceName());
 			}
 			break;
@@ -1178,7 +1178,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 			auto str_input = string_t(val_str);
 			if (!TryCast::Operation<string_t, timestamp_t>(str_input, timestamp)) {
 				auto msg = CastExceptionText<string_t, timestamp_t>(str_input);
-				return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
+				return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", msg, SQLStateType::ST_07006,
 				                                   hstmt->dbc->GetDataSourceName());
 			}
 			break;
@@ -1188,7 +1188,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 		} // end switch "val.type().id()"
 
 		SQL_TIMESTAMP_STRUCT *timestamp_struct = (SQL_TIMESTAMP_STRUCT *)target_value_ptr;
-		date_t date = duckdb::Timestamp::GetDate(timestamp);
+		date_t date = sparcdb::Timestamp::GetDate(timestamp);
 
 		int32_t year, month, day;
 		Date::Convert(date, year, month, day);
@@ -1196,9 +1196,9 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 		timestamp_struct->month = month;
 		timestamp_struct->day = day;
 
-		dtime_t time = duckdb::Timestamp::GetTime(timestamp);
+		dtime_t time = sparcdb::Timestamp::GetTime(timestamp);
 		int32_t hour, minute, second, micros;
-		duckdb::Time::Convert(time, hour, minute, second, micros);
+		sparcdb::Time::Convert(time, hour, minute, second, micros);
 		timestamp_struct->hour = hour;
 		timestamp_struct->minute = minute;
 		timestamp_struct->second = second;
@@ -1314,7 +1314,7 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 		SQL_INTERVAL_STRUCT *interval_struct = (SQL_INTERVAL_STRUCT *)target_value_ptr;
 		OdbcInterval::SetYear(interval, interval_struct);
 		// fraction of years stored as months
-		interval_struct->intval.year_month.month = std::abs(interval.months) % duckdb::Interval::MONTHS_PER_YEAR;
+		interval_struct->intval.year_month.month = std::abs(interval.months) % sparcdb::Interval::MONTHS_PER_YEAR;
 		interval_struct->interval_type = SQLINTERVAL::SQL_IS_YEAR_TO_MONTH;
 		OdbcInterval::SetSignal(interval, interval_struct);
 
@@ -1422,37 +1422,37 @@ SQLRETURN duckdb::GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_p
 	}
 	// TODO other types
 	default:
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", "Data type not supported",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "GetDataStmtResult", "Data type not supported",
 		                                   SQLStateType::ST_HY004, hstmt->dbc->GetDataSourceName());
 	} // end switch "(target_type_resolved)": SQL_C_TYPE_TIMESTAMP
 }
 
-SQLRETURN duckdb::ExecDirectStmt(SQLHSTMT statement_handle, SQLCHAR *statement_text, SQLINTEGER text_length) {
-    duckdb::OdbcHandleStmt *hstmt = nullptr;
+SQLRETURN sparcdb::ExecDirectStmt(SQLHSTMT statement_handle, SQLCHAR *statement_text, SQLINTEGER text_length) {
+    sparcdb::OdbcHandleStmt *hstmt = nullptr;
     SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
     if (ret != SQL_SUCCESS) {
         return ret;
     }
 
-    // Extract the query text (also resets DuckDB stmt/res state)
+    // Extract the query text (also resets SparcDB stmt/res state)
     auto query = GetQueryAsString(hstmt, statement_text, text_length);
 
     // If JDBC bridge is available, execute via JDBC to avoid dereferencing
-    // null DuckDB pointers in pure JDBC mode.
+    // null SparcDB pointers in pure JDBC mode.
     if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->IsConnected()) {
         com::datasparc::JDBCStatement jdbc_stmt(hstmt->dbc->jdbc_bridge.get());
         return jdbc_stmt.ExecuteDirect(statement_handle, query);
     }
 
-    // DuckDB path (original behavior)
+    // SparcDB path (original behavior)
     bool success_with_info = false;
 
-    // Extract the statements from the query using DuckDB connection
+    // Extract the statements from the query using SparcDB connection
     vector<unique_ptr<SQLStatement>> statements;
     try {
         statements = hstmt->dbc->conn->ExtractStatements(query);
     } catch (std::exception &ex) {
-        return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLExecDirect", ex.what(), SQLStateType::ST_42000,
+        return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLExecDirect", ex.what(), SQLStateType::ST_42000,
                                            hstmt->dbc->GetDataSourceName());
     }
 
@@ -1465,7 +1465,7 @@ SQLRETURN duckdb::ExecDirectStmt(SQLHSTMT statement_handle, SQLCHAR *statement_t
             success_with_info = true;
         }
 
-        ret = duckdb::BatchExecuteStmt(hstmt);
+        ret = sparcdb::BatchExecuteStmt(hstmt);
         if (!SQL_SUCCEEDED(ret)) {
             return ret;
         } else if (ret == SQL_SUCCESS_WITH_INFO) {
@@ -1475,11 +1475,11 @@ SQLRETURN duckdb::ExecDirectStmt(SQLHSTMT statement_handle, SQLCHAR *statement_t
     return success_with_info ? SQL_SUCCESS_WITH_INFO : ret;
 }
 
-SQLRETURN duckdb::BindParameterStmt(SQLHSTMT statement_handle, SQLUSMALLINT parameter_number,
+SQLRETURN sparcdb::BindParameterStmt(SQLHSTMT statement_handle, SQLUSMALLINT parameter_number,
                                     SQLSMALLINT input_output_type, SQLSMALLINT value_type, SQLSMALLINT parameter_type,
                                     SQLULEN column_size, SQLSMALLINT decimal_digits, SQLPOINTER parameter_value_ptr,
                                     SQLLEN buffer_length, SQLLEN *str_len_or_ind_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -1523,7 +1523,7 @@ SQLRETURN duckdb::BindParameterStmt(SQLHSTMT statement_handle, SQLUSMALLINT para
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::CloseStmt(duckdb::OdbcHandleStmt *hstmt) {
+SQLRETURN sparcdb::CloseStmt(sparcdb::OdbcHandleStmt *hstmt) {
 	hstmt->Close();
 	return SQL_SUCCESS;
 }

@@ -1,8 +1,8 @@
 #include "driver.hpp"
 
-#include "duckdb/main/config.hpp"
-#include "duckdb/main/db_instance_cache.hpp"
-#include "duckdb_odbc.hpp"
+#include "sparcdb/main/config.hpp"
+#include "sparcdb/main/db_instance_cache.hpp"
+#include "sparcdb_odbc.hpp"
 #include "handle_functions.hpp"
 #include "odbc_diagnostic.hpp"
 #include "odbc_fetch.hpp"
@@ -12,36 +12,36 @@
 #include <fstream>
 #include <locale>
 
-using namespace duckdb;
-using duckdb::OdbcDiagnostic;
-using duckdb::OdbcUtils;
-using duckdb::SQLStateType;
+using namespace sparcdb;
+using sparcdb::OdbcDiagnostic;
+using sparcdb::OdbcUtils;
+using sparcdb::SQLStateType;
 using std::string;
 
-SQLRETURN duckdb::FreeHandle(SQLSMALLINT handle_type, SQLHANDLE handle) {
+SQLRETURN sparcdb::FreeHandle(SQLSMALLINT handle_type, SQLHANDLE handle) {
 	if (!handle) {
 		return SQL_INVALID_HANDLE;
 	}
 
 	switch (handle_type) {
 	case SQL_HANDLE_DBC: {
-		auto *hdl = static_cast<duckdb::OdbcHandleDbc *>(handle);
+		auto *hdl = static_cast<sparcdb::OdbcHandleDbc *>(handle);
 		delete hdl;
 		return SQL_SUCCESS;
 	}
 	case SQL_HANDLE_DESC: {
-		auto *hdl = static_cast<duckdb::OdbcHandleDesc *>(handle);
+		auto *hdl = static_cast<sparcdb::OdbcHandleDesc *>(handle);
 		hdl->dbc->ResetStmtDescriptors(hdl);
 		delete hdl;
 		return SQL_SUCCESS;
 	}
 	case SQL_HANDLE_ENV: {
-		auto *hdl = static_cast<duckdb::OdbcHandleEnv *>(handle);
+		auto *hdl = static_cast<sparcdb::OdbcHandleEnv *>(handle);
 		delete hdl;
 		return SQL_SUCCESS;
 	}
 	case SQL_HANDLE_STMT: {
-		auto *hdl = static_cast<duckdb::OdbcHandleStmt *>(handle);
+		auto *hdl = static_cast<sparcdb::OdbcHandleStmt *>(handle);
 		hdl->dbc->EraseStmtRef(hdl);
 		delete hdl;
 		return SQL_SUCCESS;
@@ -59,7 +59,7 @@ SQLRETURN duckdb::FreeHandle(SQLSMALLINT handle_type, SQLHANDLE handle) {
  * @return SQL return code
  */
 SQLRETURN SQL_API SQLFreeHandle(SQLSMALLINT handle_type, SQLHANDLE handle) {
-	return duckdb::FreeHandle(handle_type, handle);
+	return sparcdb::FreeHandle(handle_type, handle);
 }
 
 /**
@@ -75,26 +75,26 @@ SQLRETURN SQL_API SQLAllocHandle(SQLSMALLINT handle_type, SQLHANDLE input_handle
 	case SQL_HANDLE_DBC: {
 		D_ASSERT(input_handle);
 
-		auto *env = static_cast<duckdb::OdbcHandleEnv *>(input_handle);
-		D_ASSERT(env->type == duckdb::OdbcHandleType::ENV);
-		*output_handle_ptr = new duckdb::OdbcHandleDbc(env);
+		auto *env = static_cast<sparcdb::OdbcHandleEnv *>(input_handle);
+		D_ASSERT(env->type == sparcdb::OdbcHandleType::ENV);
+		*output_handle_ptr = new sparcdb::OdbcHandleDbc(env);
 		return SQL_SUCCESS;
 	}
 	case SQL_HANDLE_ENV:
-		*output_handle_ptr = new duckdb::OdbcHandleEnv();
+		*output_handle_ptr = new sparcdb::OdbcHandleEnv();
 		return SQL_SUCCESS;
 	case SQL_HANDLE_STMT: {
 		D_ASSERT(input_handle);
-		auto *dbc = static_cast<duckdb::OdbcHandleDbc *>(input_handle);
-		D_ASSERT(dbc->type == duckdb::OdbcHandleType::DBC);
-		*output_handle_ptr = new duckdb::OdbcHandleStmt(dbc);
+		auto *dbc = static_cast<sparcdb::OdbcHandleDbc *>(input_handle);
+		D_ASSERT(dbc->type == sparcdb::OdbcHandleType::DBC);
+		*output_handle_ptr = new sparcdb::OdbcHandleStmt(dbc);
 		return SQL_SUCCESS;
 	}
 	case SQL_HANDLE_DESC: {
 		D_ASSERT(input_handle);
-		auto *dbc = static_cast<duckdb::OdbcHandleDbc *>(input_handle);
-		D_ASSERT(dbc->type == duckdb::OdbcHandleType::DBC);
-		*output_handle_ptr = new duckdb::OdbcHandleDesc(dbc);
+		auto *dbc = static_cast<sparcdb::OdbcHandleDbc *>(input_handle);
+		D_ASSERT(dbc->type == sparcdb::OdbcHandleType::DBC);
+		*output_handle_ptr = new sparcdb::OdbcHandleDesc(dbc);
 		return SQL_SUCCESS;
 	}
 	default:
@@ -116,7 +116,7 @@ static SQLUINTEGER ExtractMajorVersion(SQLPOINTER value_ptr) {
 
 SQLRETURN SQL_API SQLSetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute, SQLPOINTER value_ptr,
                                 SQLINTEGER string_length) {
-	duckdb::OdbcHandleEnv *env = nullptr;
+	sparcdb::OdbcHandleEnv *env = nullptr;
 	SQLRETURN ret = ConvertEnvironment(environment_handle, env);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -139,7 +139,7 @@ SQLRETURN SQL_API SQLSetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute
 			env->odbc_version = major_version;
 			return SQL_SUCCESS;
 		default:
-			return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetEnvAttr",
+			return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetEnvAttr",
 			                                   "ODBC version not supported: " + std::to_string(major_version),
 			                                   SQLStateType::ST_HY092, "");
 		}
@@ -153,13 +153,13 @@ SQLRETURN SQL_API SQLSetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute
 			env->connection_pooling = pooling;
 			return SQL_SUCCESS;
 		default:
-			return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
+			return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
 			                                   "Connection pooling not supported: " + std::to_string(attribute),
 			                                   SQLStateType::ST_HY092, "");
 		}
 	}
 	case SQL_ATTR_CP_MATCH:
-		return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
+		return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
 		                                   "Optional feature not implemented.", SQLStateType::ST_HY092, "");
 	case SQL_ATTR_OUTPUT_NTS: /* SQLINTEGER */ {
 		auto output_nts = static_cast<SQLINTEGER>(reinterpret_cast<intptr_t>(value_ptr));
@@ -167,12 +167,12 @@ SQLRETURN SQL_API SQLSetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute
 			env->output_nts = SQL_TRUE;
 			return SQL_SUCCESS;
 		}
-		return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
+		return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetConnectAttr",
 		                                   "Optional feature not implemented.  SQL_ATTR_OUTPUT_NTS must be SQL_TRUE",
 		                                   SQLStateType::ST_HY092, "");
 	}
 	default:
-		return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetEnvAttr", "Invalid attribute value",
+		return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLSetEnvAttr", "Invalid attribute value",
 		                                   SQLStateType::ST_HY024, "");
 	}
 }
@@ -184,8 +184,8 @@ SQLRETURN SQL_API SQLGetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute
 		return SQL_SUCCESS;
 	}
 
-	auto *env = static_cast<duckdb::OdbcHandleEnv *>(environment_handle);
-	if (env->type != duckdb::OdbcHandleType::ENV) {
+	auto *env = static_cast<sparcdb::OdbcHandleEnv *>(environment_handle);
+	if (env->type != sparcdb::OdbcHandleType::ENV) {
 		return SQL_INVALID_HANDLE;
 	}
 
@@ -200,7 +200,7 @@ SQLRETURN SQL_API SQLGetEnvAttr(SQLHENV environment_handle, SQLINTEGER attribute
 		*static_cast<SQLINTEGER *>(value_ptr) = env->output_nts;
 		break;
 	case SQL_ATTR_CP_MATCH:
-		return duckdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLGetEnvAttr",
+		return sparcdb::SetDiagnosticRecord(env, SQL_SUCCESS_WITH_INFO, "SQLGetEnvAttr",
 		                                   "Optional feature not implemented.", SQLStateType::ST_HYC00, "");
 	}
 	return SQL_SUCCESS;
@@ -214,7 +214,7 @@ static void WriteStringWithLenInChars(const std::string msg_str, SQLCHAR *messag
 static void WriteStringWithLenInChars(const std::string msg_str, SQLWCHAR *message_text,
                                       SQLSMALLINT buffer_length_chars, SQLSMALLINT *text_length_chars_ptr) {
 	auto utf16_vec =
-	    duckdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(msg_str.c_str()), msg_str.length());
+	    sparcdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(msg_str.c_str()), msg_str.length());
 	if (buffer_length_chars <= 1) {
 		if (message_text != nullptr && buffer_length_chars == 1) {
 			message_text[0] = 0;
@@ -240,18 +240,18 @@ static SQLRETURN GetDiagRecInternal(SQLSMALLINT handle_type, SQLHANDLE handle, S
                                     SQLSMALLINT buffer_length, SQLSMALLINT *text_length_ptr) {
 
 	// lambda function that writes the diagnostic messages
-	std::function<bool(duckdb::OdbcHandle *, duckdb::OdbcHandleType)> is_valid_type_func =
-	    [&](duckdb::OdbcHandle *hdl, duckdb::OdbcHandleType target_type) {
+	std::function<bool(sparcdb::OdbcHandle *, sparcdb::OdbcHandleType)> is_valid_type_func =
+	    [&](sparcdb::OdbcHandle *hdl, sparcdb::OdbcHandleType target_type) {
 		    if (hdl->type != target_type) {
-			    std::string msg_str("Handle type " + duckdb::OdbcHandleTypeToString(hdl->type) + " mismatch with " +
-			                        duckdb::OdbcHandleTypeToString(target_type));
+			    std::string msg_str("Handle type " + sparcdb::OdbcHandleTypeToString(hdl->type) + " mismatch with " +
+			                        sparcdb::OdbcHandleTypeToString(target_type));
 			    WriteStringWithLenInChars(msg_str, message_text, buffer_length, text_length_ptr);
 			    return false;
 		    }
 		    return true;
 	    };
 
-	duckdb::OdbcHandle *hdl = nullptr;
+	sparcdb::OdbcHandle *hdl = nullptr;
 	SQLRETURN ret = ConvertHandle(handle, hdl);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -260,19 +260,19 @@ static SQLRETURN GetDiagRecInternal(SQLSMALLINT handle_type, SQLHANDLE handle, S
 	bool is_valid_type;
 	switch (handle_type) {
 	case SQL_HANDLE_ENV: {
-		is_valid_type = is_valid_type_func(hdl, duckdb::OdbcHandleType::ENV);
+		is_valid_type = is_valid_type_func(hdl, sparcdb::OdbcHandleType::ENV);
 		break;
 	}
 	case SQL_HANDLE_DBC: {
-		is_valid_type = is_valid_type_func(hdl, duckdb::OdbcHandleType::DBC);
+		is_valid_type = is_valid_type_func(hdl, sparcdb::OdbcHandleType::DBC);
 		break;
 	}
 	case SQL_HANDLE_STMT: {
-		is_valid_type = is_valid_type_func(hdl, duckdb::OdbcHandleType::STMT);
+		is_valid_type = is_valid_type_func(hdl, sparcdb::OdbcHandleType::STMT);
 		break;
 	}
 	case SQL_HANDLE_DESC: {
-		is_valid_type = is_valid_type_func(hdl, duckdb::OdbcHandleType::DESC);
+		is_valid_type = is_valid_type_func(hdl, sparcdb::OdbcHandleType::DESC);
 		break;
 	}
 	default:
@@ -303,7 +303,7 @@ static SQLRETURN GetDiagRecInternal(SQLSMALLINT handle_type, SQLHANDLE handle, S
 		WriteStringWithLenInChars(diag_record.sql_diag_sqlstate, sql_state, static_cast<SQLSMALLINT>(6), len_out);
 	}
 	if (native_error_ptr) {
-		duckdb::Store<SQLINTEGER>(diag_record.sql_diag_native, (duckdb::data_ptr_t)native_error_ptr);
+		sparcdb::Store<SQLINTEGER>(diag_record.sql_diag_native, (sparcdb::data_ptr_t)native_error_ptr);
 	}
 
 	std::string msg = diag_record.GetMessage(buffer_length);
@@ -323,7 +323,7 @@ static SQLRETURN GetDiagRecInternal(SQLSMALLINT handle_type, SQLHANDLE handle, S
 		SQLSMALLINT msg_len = 0;
 		if (!msg.empty()) {
 			if (sizeof(CHAR_TYPE) == sizeof(SQLWCHAR)) {
-				auto msg_utf16_vec = duckdb::widechar::utf8_to_utf16_lenient(
+				auto msg_utf16_vec = sparcdb::widechar::utf8_to_utf16_lenient(
 				    reinterpret_cast<const SQLCHAR *>(msg.c_str()), msg.length());
 				msg_len = static_cast<SQLSMALLINT>(msg_utf16_vec.size());
 			} else {
@@ -364,7 +364,7 @@ static SQLRETURN GetDiagFieldInternal(SQLSMALLINT handle_type, SQLHANDLE handle,
 	case SQL_HANDLE_DBC:
 	case SQL_HANDLE_STMT:
 	case SQL_HANDLE_DESC: {
-		duckdb::OdbcHandle *hdl = nullptr;
+		sparcdb::OdbcHandle *hdl = nullptr;
 		SQLRETURN ret = ConvertHandle(handle, hdl);
 		if (ret != SQL_SUCCESS) {
 			return ret;
@@ -374,47 +374,47 @@ static SQLRETURN GetDiagFieldInternal(SQLSMALLINT handle_type, SQLHANDLE handle,
 		switch (diag_identifier) {
 		case SQL_DIAG_CURSOR_ROW_COUNT: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::Store<SQLLEN>(hdl->odbc_diagnostic->header.sql_diag_cursor_row_count,
-			                      (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLLEN>(hdl->odbc_diagnostic->header.sql_diag_cursor_row_count,
+			                      (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_DYNAMIC_FUNCTION: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagDynamicFunction(),
+			sparcdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagDynamicFunction(),
 			                               reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_DYNAMIC_FUNCTION_CODE: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::Store<SQLINTEGER>(hdl->odbc_diagnostic->header.sql_diag_dynamic_function_code,
-			                          (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLINTEGER>(hdl->odbc_diagnostic->header.sql_diag_dynamic_function_code,
+			                          (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_NUMBER: {
-			duckdb::Store<SQLINTEGER>(hdl->odbc_diagnostic->header.sql_diag_number, (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLINTEGER>(hdl->odbc_diagnostic->header.sql_diag_number, (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_RETURNCODE: {
-			duckdb::Store<SQLRETURN>(hdl->odbc_diagnostic->header.sql_diag_return_code,
-			                         (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLRETURN>(hdl->odbc_diagnostic->header.sql_diag_return_code,
+			                         (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_ROW_COUNT: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::Store<SQLLEN>(hdl->odbc_diagnostic->header.sql_diag_return_code, (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLLEN>(hdl->odbc_diagnostic->header.sql_diag_return_code, (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		default:
@@ -438,56 +438,56 @@ static SQLRETURN GetDiagFieldInternal(SQLSMALLINT handle_type, SQLHANDLE handle,
 		// diag record fields
 		switch (diag_identifier) {
 		case SQL_DIAG_CLASS_ORIGIN: {
-			duckdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagClassOrigin(rec_idx),
+			sparcdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagClassOrigin(rec_idx),
 			                               reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_COLUMN_NUMBER: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::Store<SQLINTEGER>(diag_record.sql_diag_column_number, (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLINTEGER>(diag_record.sql_diag_column_number, (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_CONNECTION_NAME: {
 			// we do not support connection names
-			duckdb::OdbcUtils::WriteString("", reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
+			sparcdb::OdbcUtils::WriteString("", reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_MESSAGE_TEXT: {
 			auto msg = diag_record.GetMessage(buffer_length);
-			duckdb::OdbcUtils::WriteString(msg, reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
+			sparcdb::OdbcUtils::WriteString(msg, reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_NATIVE: {
-			duckdb::Store<SQLINTEGER>(diag_record.sql_diag_native, (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLINTEGER>(diag_record.sql_diag_native, (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_ROW_NUMBER: {
 			// this field is available only for statement handles
-			if (hdl->type != duckdb::OdbcHandleType::STMT) {
+			if (hdl->type != sparcdb::OdbcHandleType::STMT) {
 				return SQL_ERROR;
 			}
-			duckdb::Store<SQLLEN>(diag_record.sql_diag_row_number, (duckdb::data_ptr_t)diag_info_ptr);
+			sparcdb::Store<SQLLEN>(diag_record.sql_diag_row_number, (sparcdb::data_ptr_t)diag_info_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_SERVER_NAME: {
-			duckdb::OdbcUtils::WriteString(diag_record.sql_diag_server_name,
+			sparcdb::OdbcUtils::WriteString(diag_record.sql_diag_server_name,
 			                               reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_SQLSTATE: {
-			duckdb::OdbcUtils::WriteString(diag_record.sql_diag_sqlstate, reinterpret_cast<CHAR_TYPE *>(diag_info_ptr),
+			sparcdb::OdbcUtils::WriteString(diag_record.sql_diag_sqlstate, reinterpret_cast<CHAR_TYPE *>(diag_info_ptr),
 			                               buffer_length, string_length_ptr);
 			return SQL_SUCCESS;
 		}
 		case SQL_DIAG_SUBCLASS_ORIGIN: {
-			duckdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagSubclassOrigin(rec_idx),
+			sparcdb::OdbcUtils::WriteString(hdl->odbc_diagnostic->GetDiagSubclassOrigin(rec_idx),
 			                               reinterpret_cast<CHAR_TYPE *>(diag_info_ptr), buffer_length,
 			                               string_length_ptr);
 			return SQL_SUCCESS;
@@ -518,13 +518,13 @@ SQLRETURN SQL_API SQLGetDiagFieldW(SQLSMALLINT handle_type, SQLHANDLE handle, SQ
 static SQLRETURN DataSourcesInternal(SQLHENV environment_handle, SQLUSMALLINT direction, SQLCHAR *server_name,
                                      SQLSMALLINT buffer_length1, SQLSMALLINT *name_length1_ptr, SQLCHAR *description,
                                      SQLSMALLINT buffer_length2, SQLSMALLINT *name_length2_ptr) {
-	duckdb::OdbcHandleEnv *env = nullptr;
+	sparcdb::OdbcHandleEnv *env = nullptr;
 	SQLRETURN ret = ConvertEnvironment(environment_handle, env);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
-	return duckdb::SetDiagnosticRecord(env, SQL_ERROR, "SQLDataSources", "Driver Manager only function",
+	return sparcdb::SetDiagnosticRecord(env, SQL_ERROR, "SQLDataSources", "Driver Manager only function",
 	                                   SQLStateType::ST_HY000, "");
 }
 
@@ -538,8 +538,8 @@ SQLRETURN SQL_API SQLDataSources(SQLHENV environment_handle, SQLUSMALLINT direct
 SQLRETURN SQL_API SQLDataSourcesW(SQLHENV environment_handle, SQLUSMALLINT direction, SQLWCHAR *server_name,
                                   SQLSMALLINT buffer_length1, SQLSMALLINT *name_length1_ptr, SQLWCHAR *description,
                                   SQLSMALLINT buffer_length2, SQLSMALLINT *name_length2_ptr) {
-	auto server_name_conv = duckdb::widechar::utf16_conv(server_name, buffer_length1);
-	auto description_conv = duckdb::widechar::utf16_conv(description, buffer_length2);
+	auto server_name_conv = sparcdb::widechar::utf16_conv(server_name, buffer_length1);
+	auto description_conv = sparcdb::widechar::utf16_conv(description, buffer_length2);
 	return DataSourcesInternal(environment_handle, direction, server_name_conv.utf8_str,
 	                           server_name_conv.utf8_len_smallint(), name_length1_ptr, description_conv.utf8_str,
 	                           description_conv.utf8_len_smallint(), name_length2_ptr);
@@ -549,12 +549,12 @@ SQLRETURN SQL_API SQLDrivers(SQLHENV environment_handle, SQLUSMALLINT direction,
                              SQLSMALLINT buffer_length1, SQLSMALLINT *description_length_ptr,
                              SQLCHAR *driver_attributes, SQLSMALLINT buffer_length2,
                              SQLSMALLINT *attributes_length_ptr) {
-	duckdb::OdbcHandleEnv *env = nullptr;
+	sparcdb::OdbcHandleEnv *env = nullptr;
 	SQLRETURN ret = ConvertEnvironment(environment_handle, env);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
-	return duckdb::SetDiagnosticRecord(env, SQL_ERROR, "SQLDrivers", "Driver Manager only function",
+	return sparcdb::SetDiagnosticRecord(env, SQL_ERROR, "SQLDrivers", "Driver Manager only function",
 	                                   SQLStateType::ST_HY000, "");
 }

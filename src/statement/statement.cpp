@@ -1,4 +1,4 @@
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "api_info.hpp"
 #include "driver.hpp"
 #include "odbc_diagnostic.hpp"
@@ -14,13 +14,13 @@
 #include "handle_functions.hpp"
 #include "widechar.hpp"
 
-#include "duckdb/common/constants.hpp"
+#include "sparcdb/common/constants.hpp"
 
 #include <regex>
 
-using duckdb::LogicalTypeId;
-using duckdb::OdbcUtils;
-using duckdb::SQLStateType;
+using sparcdb::LogicalTypeId;
+using sparcdb::OdbcUtils;
+using sparcdb::SQLStateType;
 using std::string;
 
 /**
@@ -40,7 +40,7 @@ using std::string;
  */
 static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attribute, SQLPOINTER value_ptr,
                                      SQLINTEGER string_length) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -99,16 +99,16 @@ static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 		return SQL_SUCCESS;
 	}
 	case SQL_ATTR_APP_ROW_DESC: {
-		hstmt->SetARD((duckdb::OdbcHandleDesc *)value_ptr);
+		hstmt->SetARD((sparcdb::OdbcHandleDesc *)value_ptr);
 		return SQL_SUCCESS;
 	}
 	case SQL_ATTR_APP_PARAM_DESC: {
-		hstmt->SetAPD((duckdb::OdbcHandleDesc *)value_ptr);
+		hstmt->SetAPD((sparcdb::OdbcHandleDesc *)value_ptr);
 		return SQL_SUCCESS;
 	}
 	case SQL_ATTR_IMP_PARAM_DESC:
 	case SQL_ATTR_IMP_ROW_DESC: {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
 		                                   "Option value changed:" + std::to_string(attribute), SQLStateType::ST_HY017,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
@@ -119,7 +119,7 @@ static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 	case SQL_ATTR_CONCURRENCY: {
 		SQLULEN value = (SQLULEN)(uintptr_t)value_ptr;
 		if (value != SQL_CONCUR_LOCK) {
-			return duckdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLSetStmtAttr",
+			return sparcdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLSetStmtAttr",
 			                                   "Option value changed:" + std::to_string(attribute),
 			                                   SQLStateType::ST_01S02, hstmt->dbc->GetDataSourceName());
 		}
@@ -135,7 +135,7 @@ static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 			break;
 		default:
 			/* Invalid attribute value */
-			return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
+			return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
 			                                   "Invalid attribute value: " + std::to_string(attribute),
 			                                   SQLStateType::ST_HY024, hstmt->dbc->GetDataSourceName());
 		}
@@ -152,7 +152,7 @@ static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 			hstmt->odbc_fetcher->cursor_type = SQL_CURSOR_STATIC;
 			break;
 		default:
-			return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
+			return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLSetStmtAttr",
 			                                   "Invalid attribute value:" + std::to_string(attribute),
 			                                   SQLStateType::ST_HY024, hstmt->dbc->GetDataSourceName());
 		}
@@ -164,7 +164,7 @@ static SQLRETURN SetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 		return SQL_SUCCESS;
 	}
 	default:
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLSetStmtAttr",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLSetStmtAttr",
 		                                   "Option value changed:" + std::to_string(attribute), SQLStateType::ST_01S02,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
@@ -198,7 +198,7 @@ SQLRETURN SQL_API SQLSetStmtAttrW(SQLHSTMT statement_handle, SQLINTEGER attribut
  */
 static SQLRETURN GetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attribute, SQLPOINTER value_ptr,
                                      SQLINTEGER buffer_length, SQLINTEGER *string_length_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -335,7 +335,7 @@ static SQLRETURN GetStmtAttrInternal(SQLHSTMT statement_handle, SQLINTEGER attri
 	case SQL_ATTR_SIMULATE_CURSOR:
 	case SQL_ATTR_USE_BOOKMARKS:
 	default:
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetStmtAttr",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLGetStmtAttr",
 		                                   "Unsupported attribute type:" + std::to_string(attribute),
 		                                   SQLStateType::ST_HY092, hstmt->dbc->GetDataSourceName());
 	}
@@ -360,14 +360,14 @@ SQLRETURN SQL_API SQLGetStmtAttrW(SQLHSTMT statement_handle, SQLINTEGER attribut
  * @return
  */
 static SQLRETURN PrepareInternal(SQLHSTMT statement_handle, SQLCHAR *statement_text, SQLINTEGER text_length) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
     auto query = GetQueryAsString(hstmt, statement_text, text_length);
-    // JDBC path: store SQL and don't prepare in DuckDB
+    // JDBC path: store SQL and don't prepare in SparcDB
     if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->IsConnected()) {
         // logging removed
         hstmt->jdbc_sql_prepared = query;
@@ -384,7 +384,7 @@ SQLRETURN SQL_API SQLPrepare(SQLHSTMT statement_handle, SQLCHAR *statement_text,
 }
 
 SQLRETURN SQL_API SQLPrepareW(SQLHSTMT statement_handle, SQLWCHAR *statement_text, SQLINTEGER text_length) {
-	auto statement_text_conv = duckdb::widechar::utf16_conv(statement_text, text_length);
+	auto statement_text_conv = sparcdb::widechar::utf16_conv(statement_text, text_length);
 	return PrepareInternal(statement_handle, statement_text_conv.utf8_str, statement_text_conv.utf8_len_int());
 }
 
@@ -394,7 +394,7 @@ SQLRETURN SQL_API SQLPrepareW(SQLHSTMT statement_handle, SQLWCHAR *statement_tex
  * @return
  */
 SQLRETURN SQL_API SQLCancel(SQLHSTMT statement_handle) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -414,7 +414,7 @@ SQLRETURN SQL_API SQLCancel(SQLHSTMT statement_handle) {
  * @return
  */
 static SQLRETURN ExecDirectInternal(SQLHSTMT statement_handle, SQLCHAR *statement_text, SQLINTEGER text_length) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
         // Log early failure converting the statement handle (often indicates null unique_ptr)
@@ -426,7 +426,7 @@ static SQLRETURN ExecDirectInternal(SQLHSTMT statement_handle, SQLCHAR *statemen
 	}
 
     // Get query as string
-    auto query = duckdb::GetQueryAsString(hstmt, statement_text, text_length);
+    auto query = sparcdb::GetQueryAsString(hstmt, statement_text, text_length);
     if (query.empty()) {
         std::ofstream err("C:\\temp\\datasparc_error.log", std::ios::app);
         if (err.is_open()) {
@@ -460,8 +460,8 @@ static SQLRETURN ExecDirectInternal(SQLHSTMT statement_handle, SQLCHAR *statemen
         return jdbc_ret;
     }
 
-	// Fallback to original DuckDB implementation if no JDBC bridge
-	return duckdb::ExecDirectStmt(statement_handle, statement_text, text_length);
+	// Fallback to original SparcDB implementation if no JDBC bridge
+	return sparcdb::ExecDirectStmt(statement_handle, statement_text, text_length);
 }
 
 SQLRETURN SQL_API SQLExecDirect(SQLHSTMT statement_handle, SQLCHAR *statement_text, SQLINTEGER text_length) {
@@ -469,7 +469,7 @@ SQLRETURN SQL_API SQLExecDirect(SQLHSTMT statement_handle, SQLCHAR *statement_te
 }
 
 SQLRETURN SQL_API SQLExecDirectW(SQLHSTMT statement_handle, SQLWCHAR *statement_text, SQLINTEGER text_length) {
-	auto statement_text_conv = duckdb::widechar::utf16_conv(statement_text, text_length);
+	auto statement_text_conv = sparcdb::widechar::utf16_conv(statement_text, text_length);
 	return ExecDirectInternal(statement_handle, statement_text_conv.utf8_str, statement_text_conv.utf8_len_int());
 }
 
@@ -477,7 +477,7 @@ SQLRETURN SQL_API SQLExecDirectW(SQLHSTMT statement_handle, SQLWCHAR *statement_
 static SQLRETURN TablesInternal(SQLHSTMT statement_handle, SQLCHAR *catalog_name, SQLSMALLINT name_length1,
                                 SQLCHAR *schema_name, SQLSMALLINT name_length2, SQLCHAR *table_name,
                                 SQLSMALLINT name_length3, SQLCHAR *table_type, SQLSMALLINT name_length4) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (!SQL_SUCCEEDED(ret)) {
 		return ret;
@@ -504,8 +504,8 @@ static SQLRETURN TablesInternal(SQLHSTMT statement_handle, SQLCHAR *catalog_name
 
 	// Use existing JDBC bridge from connection handle
 	if (!hstmt->dbc || !hstmt->dbc->jdbc_bridge) {
-		// Fallback to DuckDB when JDBC bridge is not available
-		return duckdb::ExecDirectStmt(statement_handle, (SQLCHAR*)"SELECT 'DATASPARC' as TABLE_CAT, 'dbo' as TABLE_SCHEM, 'sample' as TABLE_NAME, 'TABLE' as TABLE_TYPE, 'Sample table for testing' as REMARKS UNION ALL SELECT 'DATASPARC', 'dbo', 'customers', 'TABLE', 'Customer data table' UNION ALL SELECT 'DATASPARC', 'dbo', 'orders', 'TABLE', 'Order history table'", SQL_NTS);
+		// Fallback to SparcDB when JDBC bridge is not available
+		return sparcdb::ExecDirectStmt(statement_handle, (SQLCHAR*)"SELECT 'DATASPARC' as TABLE_CAT, 'dbo' as TABLE_SCHEM, 'sample' as TABLE_NAME, 'TABLE' as TABLE_TYPE, 'Sample table for testing' as REMARKS UNION ALL SELECT 'DATASPARC', 'dbo', 'customers', 'TABLE', 'Customer data table' UNION ALL SELECT 'DATASPARC', 'dbo', 'orders', 'TABLE', 'Order history table'", SQL_NTS);
 	}
 
 	// Use JDBC catalog to get tables
@@ -523,10 +523,10 @@ SQLRETURN SQL_API SQLTables(SQLHSTMT statement_handle, SQLCHAR *catalog_name, SQ
 SQLRETURN SQL_API SQLTablesW(SQLHSTMT statement_handle, SQLWCHAR *catalog_name, SQLSMALLINT name_length1,
                              SQLWCHAR *schema_name, SQLSMALLINT name_length2, SQLWCHAR *table_name,
                              SQLSMALLINT name_length3, SQLWCHAR *table_type, SQLSMALLINT name_length4) {
-	auto catalog_name_conv = duckdb::widechar::utf16_conv(catalog_name, name_length1);
-	auto schema_name_conv = duckdb::widechar::utf16_conv(schema_name, name_length2);
-	auto table_name_conv = duckdb::widechar::utf16_conv(table_name, name_length3);
-	auto table_type_conv = duckdb::widechar::utf16_conv(table_type, name_length4);
+	auto catalog_name_conv = sparcdb::widechar::utf16_conv(catalog_name, name_length1);
+	auto schema_name_conv = sparcdb::widechar::utf16_conv(schema_name, name_length2);
+	auto table_name_conv = sparcdb::widechar::utf16_conv(table_name, name_length3);
+	auto table_type_conv = sparcdb::widechar::utf16_conv(table_type, name_length4);
 	return TablesInternal(statement_handle, catalog_name_conv.utf8_str, catalog_name_conv.utf8_len_smallint(),
 	                      schema_name_conv.utf8_str, schema_name_conv.utf8_len_smallint(), table_name_conv.utf8_str,
 	                      table_name_conv.utf8_len_smallint(), table_type_conv.utf8_str,
@@ -536,7 +536,7 @@ SQLRETURN SQL_API SQLTablesW(SQLHSTMT statement_handle, SQLWCHAR *catalog_name, 
 static SQLRETURN ColumnsInternal(SQLHSTMT statement_handle, SQLCHAR *catalog_name, SQLSMALLINT name_length1,
                                  SQLCHAR *schema_name, SQLSMALLINT name_length2, SQLCHAR *table_name,
                                  SQLSMALLINT name_length3, SQLCHAR *column_name, SQLSMALLINT name_length4) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -570,10 +570,10 @@ SQLRETURN SQL_API SQLColumnsW(SQLHSTMT statement_handle, SQLWCHAR *catalog_name,
                               SQLWCHAR *schema_name, SQLSMALLINT name_length2, SQLWCHAR *table_name,
                               SQLSMALLINT name_length3, SQLWCHAR *column_name, SQLSMALLINT name_length4) {
 
-	auto catalog_name_conv = duckdb::widechar::utf16_conv(catalog_name, name_length1);
-	auto schema_name_conv = duckdb::widechar::utf16_conv(schema_name, name_length2);
-	auto table_name_conv = duckdb::widechar::utf16_conv(table_name, name_length3);
-	auto column_name_conv = duckdb::widechar::utf16_conv(column_name, name_length4);
+	auto catalog_name_conv = sparcdb::widechar::utf16_conv(catalog_name, name_length1);
+	auto schema_name_conv = sparcdb::widechar::utf16_conv(schema_name, name_length2);
+	auto table_name_conv = sparcdb::widechar::utf16_conv(table_name, name_length3);
+	auto column_name_conv = sparcdb::widechar::utf16_conv(column_name, name_length4);
 
 	return ColumnsInternal(statement_handle, catalog_name_conv.utf8_str, catalog_name_conv.utf8_len_smallint(),
 	                       schema_name_conv.utf8_str, schema_name_conv.utf8_len_smallint(), table_name_conv.utf8_str,
@@ -582,19 +582,19 @@ SQLRETURN SQL_API SQLColumnsW(SQLHSTMT statement_handle, SQLWCHAR *catalog_name,
 }
 
 template <typename T>
-static SQLRETURN SetNumericAttributePtr(duckdb::OdbcHandleStmt *hstmt, const T &val, SQLLEN *numeric_attribute_ptr) {
+static SQLRETURN SetNumericAttributePtr(sparcdb::OdbcHandleStmt *hstmt, const T &val, SQLLEN *numeric_attribute_ptr) {
 	if (numeric_attribute_ptr) {
-		duckdb::Store<SQLLEN>(val, reinterpret_cast<duckdb::data_ptr_t>(numeric_attribute_ptr));
+		sparcdb::Store<SQLLEN>(val, reinterpret_cast<sparcdb::data_ptr_t>(numeric_attribute_ptr));
 		return SQL_SUCCESS;
 	}
-	return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
+	return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
 	                                   "Memory management error; numeric "
 	                                   "attribute pointer is null",
 	                                   SQLStateType::ST_HY013, hstmt->dbc->GetDataSourceName());
 }
 
 template <typename CHAR_TYPE>
-static SQLRETURN SetCharacterAttributePtr(duckdb::OdbcHandleStmt *hstmt, const string &str,
+static SQLRETURN SetCharacterAttributePtr(sparcdb::OdbcHandleStmt *hstmt, const string &str,
                                           CHAR_TYPE *character_attribute_ptr, SQLSMALLINT buffer_length,
                                           SQLSMALLINT *string_length_ptr) {
 	// user only wants the size of the character attribute
@@ -603,14 +603,14 @@ static SQLRETURN SetCharacterAttributePtr(duckdb::OdbcHandleStmt *hstmt, const s
 		return SQL_SUCCESS;
 	}
 	if (buffer_length <= 0) {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid string or buffer length",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid string or buffer length",
 		                                   SQLStateType::ST_HY090, hstmt->dbc->GetDataSourceName());
 	}
 	if (character_attribute_ptr) {
-		duckdb::OdbcUtils::WriteString(str, character_attribute_ptr, buffer_length, string_length_ptr);
+		sparcdb::OdbcUtils::WriteString(str, character_attribute_ptr, buffer_length, string_length_ptr);
 		return SQL_SUCCESS;
 	}
-	return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
+	return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
 	                                   "Memory management error; character "
 	                                   "attribute pointer is null",
 	                                   SQLStateType::ST_HY013, hstmt->dbc->GetDataSourceName());
@@ -621,7 +621,7 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
                                       SQLUSMALLINT field_identifier, CHAR_TYPE *character_attribute_ptr,
                                       SQLSMALLINT buffer_length, SQLSMALLINT *string_length_ptr,
                                       SQLLEN *numeric_attribute_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -670,7 +670,7 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
         // Validate bounds using JDBC metadata (1-based indexing)
         if (column_number < 1 || (col_count > 0 && column_number > (SQLUSMALLINT)col_count)) {
             // logging removed
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid descriptor index",
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid descriptor index",
                                                SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
         }
 
@@ -734,8 +734,8 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
     }
 
 	if (field_identifier != SQL_DESC_COUNT && hstmt->res &&
-	    hstmt->res->properties.return_type != duckdb::StatementReturnType::QUERY_RESULT) {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
+	    hstmt->res->properties.return_type != sparcdb::StatementReturnType::QUERY_RESULT) {
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
 		                                   "Prepared statement not a cursor-specification", SQLStateType::ST_07005,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
@@ -743,11 +743,11 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 	// TODO: SQL_DESC_TYPE and SQL_DESC_OCTET_LENGTH should return values if column_number is 0, otherwise they should
 	// return undefined values
 	if (column_number < 1 || column_number > hstmt->stmt->GetTypes().size()) {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid descriptor index",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Invalid descriptor index",
 		                                   SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
 	}
 
-	duckdb::idx_t col_idx = column_number - 1;
+	sparcdb::idx_t col_idx = column_number - 1;
 	auto desc_record = hstmt->row_desc->GetIRD()->GetDescRecord(col_idx);
 
 	switch (field_identifier) {
@@ -756,8 +756,8 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 		if (ret == SQL_ERROR) {
 			return ret;
 		}
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
-		                                   "DuckDB does not support autoincrementing columns", SQLStateType::ST_HYC00,
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
+		                                   "SparcDB does not support autoincrementing columns", SQLStateType::ST_HYC00,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
 	case SQL_DESC_BASE_COLUMN_NAME:
@@ -767,11 +767,11 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 	case SQL_DESC_TABLE_NAME:
 	case SQL_DESC_BASE_TABLE_NAME: {
 		// not possible to access this information (also not possible in HandleStmt::FillIRD)
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Driver not capable",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)", "Driver not capable",
 		                                   SQLStateType::ST_HYC00, hstmt->dbc->GetDataSourceName());
 	}
 	case SQL_DESC_CASE_SENSITIVE:
-		// DuckDB is case insensitive so will always return false
+		// SparcDB is case insensitive so will always return false
 		return SetNumericAttributePtr(hstmt, desc_record->sql_desc_case_sensitive, numeric_attribute_ptr);
 	case SQL_DESC_CATALOG_NAME:
 		return SetCharacterAttributePtr(hstmt, desc_record->sql_desc_catalog_name,
@@ -785,7 +785,7 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 	case SQL_DESC_DISPLAY_SIZE: {
 		ret = SetNumericAttributePtr(hstmt, desc_record->sql_desc_display_size, numeric_attribute_ptr);
 		if (desc_record->sql_desc_display_size == 0) {
-			return duckdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
+			return sparcdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
 			                                   "Cannot determine the column or parameter length of variable types",
 			                                   SQLStateType::ST_01000, hstmt->dbc->GetDataSourceName());
 		}
@@ -834,7 +834,7 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 		if (desc_record->sql_desc_scale == -1) {
 			ret = SetNumericAttributePtr(hstmt, SQL_NO_TOTAL, numeric_attribute_ptr);
 			if (SQL_SUCCEEDED(ret)) {
-				return duckdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
+				return sparcdb::SetDiagnosticRecord(hstmt, SQL_SUCCESS_WITH_INFO, "SQLColAttribute(s)",
 				                                   "SQL_NO_TOTAL: Scale is undefined for this column data type",
 				                                   SQLStateType::ST_01000, hstmt->dbc->GetDataSourceName());
 			}
@@ -861,7 +861,7 @@ static SQLRETURN ColAttributeInternal(SQLHSTMT statement_handle, SQLUSMALLINT co
 	case SQL_DESC_UPDATABLE:
 		return SetNumericAttributePtr(hstmt, desc_record->sql_desc_updatable, numeric_attribute_ptr);
 	default: {
-		return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
+		return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColAttribute(s)",
 		                                   "Invalid descriptor field identifier", SQLStateType::ST_HY091,
 		                                   hstmt->dbc->GetDataSourceName());
 	}
@@ -915,14 +915,14 @@ SQLRETURN SQL_API SQLColAttribute(SQLHSTMT statement_handle, SQLUSMALLINT column
 SQLRETURN SQL_API SQLColAttributeW(SQLHSTMT statement_handle, SQLUSMALLINT column_number, SQLUSMALLINT field_identifier,
                                    SQLPOINTER character_attribute_ptr, SQLSMALLINT buffer_length,
                                    SQLSMALLINT *string_length_ptr, SQLLEN *numeric_attribute_ptr) {
-	auto character_attribute_vec = duckdb::widechar::utf8_alloc_out_vec(buffer_length);
+	auto character_attribute_vec = sparcdb::widechar::utf8_alloc_out_vec(buffer_length);
 	auto ret = ColAttributeInternal(statement_handle, column_number, field_identifier, character_attribute_vec.data(),
 	                                static_cast<SQLSMALLINT>(character_attribute_vec.size()), string_length_ptr,
 	                                numeric_attribute_ptr);
 
 	SQLSMALLINT buf_len_chars = buffer_length / sizeof(SQLWCHAR);
 	SQLSMALLINT written_chars = 0;
-	duckdb::widechar::utf16_write_str(ret, character_attribute_vec,
+	sparcdb::widechar::utf16_write_str(ret, character_attribute_vec,
 	                                  reinterpret_cast<SQLWCHAR *>(character_attribute_ptr), buf_len_chars,
 	                                  &written_chars);
 	if (string_length_ptr != nullptr) {
@@ -949,7 +949,7 @@ SQLRETURN SQL_API SQLColAttributes(SQLHSTMT statement_handle, SQLUSMALLINT colum
  * @return
  */
 SQLRETURN SQL_API SQLFreeStmt(SQLHSTMT statement_handle, SQLUSMALLINT option) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -957,7 +957,7 @@ SQLRETURN SQL_API SQLFreeStmt(SQLHSTMT statement_handle, SQLUSMALLINT option) {
 
 	if (option == SQL_DROP) {
 		// mapping FreeStmt with DROP option to SQLFreeHandle
-		return duckdb::FreeHandle(SQL_HANDLE_STMT, statement_handle);
+		return sparcdb::FreeHandle(SQL_HANDLE_STMT, statement_handle);
 	}
 	if (option == SQL_UNBIND) {
 		hstmt->bound_cols.clear();
@@ -968,7 +968,7 @@ SQLRETURN SQL_API SQLFreeStmt(SQLHSTMT statement_handle, SQLUSMALLINT option) {
 		return SQL_SUCCESS;
 	}
 	if (option == SQL_CLOSE) {
-		return duckdb::CloseStmt(hstmt);
+		return sparcdb::CloseStmt(hstmt);
 	}
 	return SQL_ERROR;
 }
@@ -980,14 +980,14 @@ SQLRETURN SQL_API SQLFreeStmt(SQLHSTMT statement_handle, SQLUSMALLINT option) {
  * @return
  */
 SQLRETURN SQL_API SQLMoreResults(SQLHSTMT statement_handle) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
 
-    // In JDBC mode, there are no additional result sets handled by DuckDB;
-    // always report no more data to prevent dereferencing null DuckDB pointers.
+    // In JDBC mode, there are no additional result sets handled by SparcDB;
+    // always report no more data to prevent dereferencing null SparcDB pointers.
     if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->HasResults()) {
         return SQL_NO_DATA;
     }
@@ -995,5 +995,5 @@ SQLRETURN SQL_API SQLMoreResults(SQLHSTMT statement_handle) {
 	if (!hstmt->param_desc->HasParamSetToProcess()) {
 		return SQL_NO_DATA;
 	}
-	return duckdb::SingleExecuteStmt(hstmt);
+	return sparcdb::SingleExecuteStmt(hstmt);
 }

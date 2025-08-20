@@ -105,6 +105,9 @@ bool JDBCBridge::GetCatalogs() {
         result_set_ = env_->NewGlobalRef(local_rs);
         env_->DeleteLocalRef(local_rs);
 
+        // Ensure cached ResultSet methods match the new result set
+        CacheResultSetMethods();
+
         // Cache metadata and column count
         jclass rs_class = env_->GetObjectClass(result_set_);
         jmethodID get_md = env_->GetMethodID(rs_class, "getMetaData", "()Ljava/sql/ResultSetMetaData;");
@@ -153,8 +156,11 @@ JDBCBridge::JDBCBridge()
 #ifdef JDBC_DRIVER_AVAILABLE
     : connection_(nullptr), 
       statement_(nullptr), result_set_(nullptr), result_set_metadata_(nullptr), 
+      connected_(false), column_count_(0), has_current_result_(false), current_row_(0)
+#else
+    : connected_(false), column_count_(0), has_current_result_(false), current_row_(0)
 #endif
-      connected_(false), column_count_(0), has_current_result_(false), current_row_(0) {
+{
 }
 
 JDBCBridge::~JDBCBridge() {
@@ -464,6 +470,7 @@ bool JDBCBridge::ExecuteQuery(const std::string& sql) {
     // Lazy-create statement if needed
     if (!statement_) {
         jclass connectionClass = env_->GetObjectClass(connection_);
+        // Prefer forward-only/read-only statements and setFetchSize for performance
         jmethodID createStatement = env_->GetMethodID(connectionClass, "createStatement", "()Ljava/sql/Statement;");
         if (!createStatement) {
             last_error_ = "Connection.createStatement not found";
@@ -477,6 +484,11 @@ bool JDBCBridge::ExecuteQuery(const std::string& sql) {
             return false;
         }
         statement_ = env_->NewGlobalRef(statement);
+        // setFetchSize(1000) if available
+        jclass stmtClass = env_->GetObjectClass(statement_);
+        jmethodID setFetch = env_->GetMethodID(stmtClass, "setFetchSize", "(I)V");
+        if (setFetch) { env_->CallVoidMethod(statement_, setFetch, (jint)1000); if (env_->ExceptionCheck()) DescribeAndClearJavaException(); }
+        env_->DeleteLocalRef(stmtClass);
         env_->DeleteLocalRef(statement);
         env_->DeleteLocalRef(connectionClass);
         SEGV_LOG("Statement lazily created");
@@ -518,6 +530,9 @@ bool JDBCBridge::ExecuteQuery(const std::string& sql) {
         result_set_ = env_->NewGlobalRef(local_rs);
         env_->DeleteLocalRef(local_rs);
         
+        // Cache frequently used methods on the new ResultSet
+        CacheResultSetMethods();
+
         // Get result set metadata
         jclass result_set_class = env_->GetObjectClass(result_set_);
         jmethodID get_metadata_method = env_->GetMethodID(result_set_class, "getMetaData", 
@@ -600,48 +615,31 @@ bool JDBCBridge::NextRow() {
     
     try {
         // logging removed
-        jclass rs_class = env_->GetObjectClass(result_set_);
-        if (!rs_class) {
-            // logging removed
-            return false;
-        }
-        
-        // logging removed
-        jmethodID next_method = env_->GetMethodID(rs_class, "next", "()Z");
-        if (!next_method) {
-            // logging removed
+        // Use cached next() if available
+        jboolean has_next;
+        if (rs_next_method_) {
+            has_next = env_->CallBooleanMethod(result_set_, rs_next_method_);
+        } else {
+            jclass rs_class = env_->GetObjectClass(result_set_);
+            if (!rs_class) return false;
+            jmethodID next_method = env_->GetMethodID(rs_class, "next", "()Z");
+            if (!next_method) { env_->DeleteLocalRef(rs_class); return false; }
+            has_next = env_->CallBooleanMethod(result_set_, next_method);
             env_->DeleteLocalRef(rs_class);
-            return false;
         }
-        
-        // logging removed
-        jboolean has_next = env_->CallBooleanMethod(result_set_, next_method);
         if (env_->ExceptionCheck()) {
             // logging removed
             DescribeAndClearJavaException();
-            env_->DeleteLocalRef(rs_class);
             has_current_result_ = false;
             last_was_null_ = true;
             return false;
         }
-        env_->DeleteLocalRef(rs_class);
         
         has_current_result_ = (has_next == JNI_TRUE);
         // Reset null flag on row move
         last_was_null_ = false;
         
-        if (has_current_result_) {
-            current_row_++;
-            std::ofstream err("C:\\temp\\datasparc_error.log", std::ios::app);
-            if (err.is_open()) {
-                err << "NextRow: has_next=true, current_row=" << current_row_ << std::endl;
-            }
-        } else {
-            std::ofstream err("C:\\temp\\datasparc_error.log", std::ios::app);
-            if (err.is_open()) {
-                err << "NextRow: has_next=false" << std::endl;
-            }
-        }
+        if (has_current_result_) { current_row_++; }
         
         return has_current_result_;
     } catch (...) {
@@ -945,6 +943,9 @@ bool JDBCBridge::GetSchemas(const std::string &catalog_name) {
         result_set_ = env_->NewGlobalRef(local_rs);
         env_->DeleteLocalRef(local_rs);
 
+        // Cache ResultSet.next() method for this new result set
+        CacheResultSetMethods();
+
         // Cache metadata and column count
         jclass rs_class = env_->GetObjectClass(result_set_);
         jmethodID get_md = env_->GetMethodID(rs_class, "getMetaData", "()Ljava/sql/ResultSetMetaData;");
@@ -992,7 +993,7 @@ bool JDBCBridge::GetSchemas(const std::string &catalog_name) {
     }
 }
 #else
-bool JDBCBridge::GetSchemas() {
+bool JDBCBridge::GetSchemas(const std::string &catalog_name) {
     return false;
 }
 #endif
@@ -1173,7 +1174,10 @@ bool JDBCBridge::GetTables(const std::string &catalog_name,
     }
 }
 #else
-bool JDBCBridge::GetTables(const std::string& schema) {
+bool JDBCBridge::GetTables(const std::string &catalog_name,
+                           const std::string &schema_name,
+                           const std::string &table_name,
+                           const std::string &table_type) {
     return false;
 }
 #endif
@@ -1352,6 +1356,15 @@ JNIEnv *JDBCBridge::GetJNIEnv() {
         return env_;
     }
     return nullptr;
+}
+
+void JDBCBridge::CacheResultSetMethods() {
+    rs_next_method_ = nullptr;
+    if (!result_set_ || !GetJNIEnv()) return;
+    jclass rs_class = env_->GetObjectClass(result_set_);
+    if (!rs_class) return;
+    rs_next_method_ = env_->GetMethodID(rs_class, "next", "()Z");
+    env_->DeleteLocalRef(rs_class);
 }
 #endif
 

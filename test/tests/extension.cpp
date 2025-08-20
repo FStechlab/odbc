@@ -3,7 +3,7 @@
 
 using namespace odbc_test;
 
-// If this test fails the version of the vendored DuckDB doesn't have an extension build
+// If this test fails the version of the vendored SparcDB doesn't have an extension build
 TEST_CASE("Test Extension", "[odbc]") {
 	SQLHANDLE env;
 	SQLHANDLE dbc;
@@ -22,10 +22,10 @@ TEST_CASE("Test Extension", "[odbc]") {
 	EXECUTE_AND_CHECK("LOAD httpfs", hstmt, SQLExecDirect, hstmt, ConvertToSQLCHAR("LOAD httpfs"), SQL_NTS);
 
 	// Check if the extension is loaded
-	EXEC_SQL(hstmt, "SELECT LOADED FROM duckdb_extensions() WHERE extension_name = 'httpfs'");
+	EXEC_SQL(hstmt, "SELECT LOADED FROM sparcdb_extensions() WHERE extension_name = 'httpfs'");
 
 	// Should return true
-	EXECUTE_AND_CHECK("SQLFetch (SELECT LOADED FROM duckdb_extensions() WHERE extension_name = 'httpfs')", hstmt,
+	EXECUTE_AND_CHECK("SQLFetch (SELECT LOADED FROM sparcdb_extensions() WHERE extension_name = 'httpfs')", hstmt,
 	                  SQLFetch, hstmt);
 	DATA_CHECK(hstmt, 1, "true");
 
@@ -49,7 +49,7 @@ TEST_CASE("Test extension auto-load using Excel extension", "[odbc]") {
 	EXECUTE_AND_CHECK("SQLAllocHandle (HSTMT)", nullptr, SQLAllocHandle, SQL_HANDLE_STMT, dbc, &hstmt);
 
 	// Check that the Excel extension is not yet loaded
-	std::string check_excel_loaded_sql = "SELECT LOADED FROM duckdb_extensions() WHERE extension_name = 'excel'";
+	std::string check_excel_loaded_sql = "SELECT LOADED FROM sparcdb_extensions() WHERE extension_name = 'excel'";
 	EXECUTE_AND_CHECK("SQLExecDirect (" + check_excel_loaded_sql + ")", hstmt, SQLExecDirect, hstmt,
 	                  ConvertToSQLCHAR(check_excel_loaded_sql), SQL_NTS);
 	EXECUTE_AND_CHECK("SQLFetch (" + check_excel_loaded_sql + ")", hstmt, SQLFetch, hstmt);
@@ -75,7 +75,7 @@ TEST_CASE("Test extension auto-load using Excel extension", "[odbc]") {
 	DISCONNECT_FROM_DATABASE(env, dbc);
 }
 
-TEST_CASE("Log DuckDB Version", "[odbc]") {
+TEST_CASE("Log SparcDB Version", "[odbc]") {
 	SQLHANDLE env;
 	SQLHANDLE dbc;
 
@@ -87,7 +87,7 @@ TEST_CASE("Log DuckDB Version", "[odbc]") {
 	// Allocate a statement handle
 	EXECUTE_AND_CHECK("SQLAllocHandle (HSTMT)", hstmt, SQLAllocHandle, SQL_HANDLE_STMT, dbc, &hstmt);
 
-	// Get the version of DuckDB
+	// Get the version of SparcDB
 	EXECUTE_AND_CHECK("PRAGMA version", hstmt, SQLExecDirect, hstmt, ConvertToSQLCHAR("PRAGMA version"), SQL_NTS);
 
 	// Fetch the results

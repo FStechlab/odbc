@@ -1,9 +1,9 @@
 #ifndef ROW_DESCRIPTOR_HPP
 #define ROW_DESCRIPTOR_HPP
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 class RowDescriptor {
 public:
 	explicit RowDescriptor(OdbcHandleStmt *stmt_ptr);
@@ -18,14 +18,14 @@ public:
 
 public:
 	// implicitly allocated descriptors
-	duckdb::unique_ptr<OdbcHandleDesc> ard;
-	duckdb::unique_ptr<OdbcHandleDesc> ird;
+	sparcdb::unique_ptr<OdbcHandleDesc> ard;
+	sparcdb::unique_ptr<OdbcHandleDesc> ird;
 
 private:
 	OdbcHandleStmt *stmt;
 	// pointer to the current ARD descriptor
 	OdbcHandleDesc *cur_ard;
 };
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif

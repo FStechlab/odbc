@@ -15,7 +15,7 @@ make
 
 #### Run the ODBC Unit Tests
 
-The ODBC tests are written with the catch framework. To run the tests, run the following command from the main DuckDB repository:
+The ODBC tests are written with the catch framework. To run the tests, run the following command from the main SparcDB repository:
 
 ```bash
 build/debug/test/test_odbc

@@ -6,7 +6,7 @@
 #include "widechar.hpp"
 #include "../../src/widechar/widechar_utf16.hpp"
 
-using namespace duckdb::widechar;
+using namespace sparcdb::widechar;
 using namespace odbc_test;
 
 static const uint32_t invalid_char_replacement = 0xfffd;

@@ -1,10 +1,10 @@
 #include "odbc_diagnostic.hpp"
 
-using duckdb::DiagHeader;
-using duckdb::DiagRecord;
-using duckdb::OdbcDiagnostic;
-using duckdb::SQLState;
-using duckdb::SQLStateType;
+using sparcdb::DiagHeader;
+using sparcdb::DiagRecord;
+using sparcdb::OdbcDiagnostic;
+using sparcdb::SQLState;
+using sparcdb::SQLStateType;
 using std::string;
 
 // OdbcDiagnostic static initializations and functions ******************************
@@ -47,7 +47,7 @@ const std::set<std::string> OdbcDiagnostic::SET_ODBC3_SUBCLASS_ORIGIN = {
     {"HY110"}, {"HY111"}, {"HYT00"}, {"HYT01"}, {"IM001"}, {"IM002"}, {"IM003"}, {"IM004"}, {"IM005"},
     {"IM006"}, {"IM007"}, {"IM008"}, {"IM010"}, {"IM011"}, {"IM012"}};
 
-const std::unordered_map<SQLStateType, SQLState, duckdb::EnumClassHash> OdbcDiagnostic::MAP_ODBC_SQL_STATES = {
+const std::unordered_map<SQLStateType, SQLState, sparcdb::EnumClassHash> OdbcDiagnostic::MAP_ODBC_SQL_STATES = {
     {SQLStateType::ST_01000, {"01000", "General warning"}},
     {SQLStateType::ST_01001, {"01001", "Cursor operation conflict"}},
     {SQLStateType::ST_01002, {"01002", "Disconnect error"}},
@@ -226,7 +226,7 @@ void OdbcDiagnostic::AddNewRecIdx(SQLSMALLINT rec_idx) {
 	vec_record_idx.emplace(std::next(begin, rec_idx + 1), origin_idx);
 }
 
-duckdb::idx_t OdbcDiagnostic::GetTotalRecords() {
+sparcdb::idx_t OdbcDiagnostic::GetTotalRecords() {
 	return vec_record_idx.size();
 }
 
@@ -255,7 +255,7 @@ DiagRecord &OdbcDiagnostic::GetDiagRecord(SQLINTEGER rec_idx) {
 	// getting first record, clear up vec_record_idx
 	if (rec_idx == 0) {
 		vec_record_idx.clear();
-		for (duckdb::idx_t i = 0; i < diag_records.size(); ++i) {
+		for (sparcdb::idx_t i = 0; i < diag_records.size(); ++i) {
 			vec_record_idx.emplace_back(i);
 			diag_records[i].ClearStackMsgOffset();
 		}
@@ -327,7 +327,7 @@ std::string DiagRecord::GetOriginalMessage() {
 }
 
 std::string DiagRecord::GetMessage(SQLSMALLINT buff_length) {
-	duckdb::idx_t last_offset = stack_msg_offset.top();
+	sparcdb::idx_t last_offset = stack_msg_offset.top();
 	auto new_offset = last_offset + buff_length;
 	if (new_offset >= sql_diag_message_text.size()) {
 		ClearStackMsgOffset();

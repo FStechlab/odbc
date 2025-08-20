@@ -1,13 +1,13 @@
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "api_info.hpp"
 #include "statement_functions.hpp"
 #include "handle_functions.hpp"
-#include "duckdb/common/vector.hpp"
+#include "sparcdb/common/vector.hpp"
 
-using duckdb::ApiInfo;
-using duckdb::idx_t;
-using duckdb::OdbcTypeInfo;
-using duckdb::vector;
+using sparcdb::ApiInfo;
+using sparcdb::idx_t;
+using sparcdb::OdbcTypeInfo;
+using sparcdb::vector;
 using std::string;
 
 /*** ODBC API Functions ********************************/
@@ -20,7 +20,7 @@ SQLRETURN SQL_API SQLGetFunctions(SQLHDBC connection_handle, SQLUSMALLINT functi
 }
 
 static SQLRETURN GetTypeInfoInternal(SQLHSTMT statement_handle, SQLSMALLINT data_type) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -62,7 +62,7 @@ static SQLRETURN GetTypeInfoInternal(SQLHSTMT statement_handle, SQLSMALLINT data
 	))";
 	// clang-format on
 
-	return duckdb::ExecDirectStmt(hstmt, (SQLCHAR *)query.c_str(), static_cast<SQLINTEGER>(query.size()));
+	return sparcdb::ExecDirectStmt(hstmt, (SQLCHAR *)query.c_str(), static_cast<SQLINTEGER>(query.size()));
 }
 
 SQLRETURN SQL_API SQLGetTypeInfo(SQLHSTMT statement_handle, SQLSMALLINT data_type) {
@@ -120,7 +120,7 @@ const SQLINTEGER ApiInfo::MAX_COLUMN_SIZE = std::numeric_limits<SQLINTEGER>::max
  * 18. NUM_PREC_RADIX
  * 19. INTERVAL_PRECISION
  */
-const vector<duckdb::OdbcTypeInfo> ApiInfo::ODBC_SUPPORTED_SQL_TYPES = {
+const vector<sparcdb::OdbcTypeInfo> ApiInfo::ODBC_SUPPORTED_SQL_TYPES = {
 // |          1               |               2              |            3            |    4   |   5   |          6         |      7      |     8    |       9       |     10   |    11    |    12    |      13    | 14| 15|      16      |            17            | 18| 19|
 {                     "'CHAR'",                      SQL_CHAR, ApiInfo::MAX_COLUMN_SIZE,  "''''", "''''",          "'length'", SQL_NULLABLE,  SQL_TRUE, SQL_SEARCHABLE,        -1, SQL_FALSE, SQL_FALSE,      "NULL", -1, -1,      SQL_CHAR,                        -1, -1, -1},
 {                  "'BOOLEAN'",                       SQL_BIT,                        1,  "NULL", "NULL",              "NULL", SQL_NULLABLE, SQL_FALSE, SQL_PRED_BASIC,  SQL_TRUE,  SQL_TRUE, SQL_FALSE, "'boolean'", -1, -1,       SQL_BIT,                        -1, -1, -1},
@@ -156,11 +156,11 @@ const vector<duckdb::OdbcTypeInfo> ApiInfo::ODBC_SUPPORTED_SQL_TYPES = {
 // clang-format on
 
 void ApiInfo::FindDataType(SQLSMALLINT data_type, vector<OdbcTypeInfo> &vec_types) {
-	duckdb::idx_t size_types = ODBC_SUPPORTED_SQL_TYPES.size();
-	for (duckdb::idx_t i = 0; i < size_types; ++i) {
+	sparcdb::idx_t size_types = ODBC_SUPPORTED_SQL_TYPES.size();
+	for (sparcdb::idx_t i = 0; i < size_types; ++i) {
 		if (ODBC_SUPPORTED_SQL_TYPES[i].data_type == data_type) {
 			// get next info type using the same data type
-			for (duckdb::idx_t type_idx = i;
+			for (sparcdb::idx_t type_idx = i;
 			     type_idx < size_types && ODBC_SUPPORTED_SQL_TYPES[type_idx].data_type == data_type; ++type_idx) {
 				vec_types.emplace_back(ODBC_SUPPORTED_SQL_TYPES[type_idx]);
 			}
@@ -170,7 +170,7 @@ void ApiInfo::FindDataType(SQLSMALLINT data_type, vector<OdbcTypeInfo> &vec_type
 }
 
 void ApiInfo::WriteInfoTypesToQueryString(const vector<OdbcTypeInfo> &vec_types, string &query) {
-	for (duckdb::idx_t i = 0; i < vec_types.size(); i++) {
+	for (sparcdb::idx_t i = 0; i < vec_types.size(); i++) {
 		auto info_type = vec_types[i];
 		query += "(";
 		query += "CAST(" + string(info_type.type_name) + " AS VARCHAR),";
@@ -235,7 +235,7 @@ SQLRETURN ApiInfo::GetFunctions30(SQLHDBC connection_handle, SQLUSMALLINT functi
 	return SQL_SUCCESS;
 }
 
-SQLSMALLINT ApiInfo::FindRelatedSQLType(duckdb::LogicalTypeId type_id) {
+SQLSMALLINT ApiInfo::FindRelatedSQLType(sparcdb::LogicalTypeId type_id) {
 	switch (type_id) {
 	case LogicalTypeId::BOOLEAN:
 		return SQL_CHAR;

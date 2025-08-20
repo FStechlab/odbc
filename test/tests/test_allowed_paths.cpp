@@ -38,7 +38,7 @@ static void check_read_file(HSTMT hstmt, const std::string &path, SQLRETURN expe
 		std::string state, message;
 		ACCESS_DIAGNOSTIC(state, message, hstmt, SQL_HANDLE_STMT);
 		REQUIRE(state == expected_state);
-		REQUIRE(duckdb::StringUtil::Contains(message, expected_msg));
+		REQUIRE(sparcdb::StringUtil::Contains(message, expected_msg));
 	}
 }
 
@@ -49,7 +49,7 @@ TEST_CASE("Test allowed_paths option", "[odbc]") {
 	HSTMT hstmt = SQL_NULL_HSTMT;
 
 	// TODO: need to add generic scratch test dir support
-	auto fs = duckdb::FileSystem::CreateLocal();
+	auto fs = sparcdb::FileSystem::CreateLocal();
 	std::string dir = fs->GetWorkingDirectory();
 	std::string file_allowed_1 = fs->JoinPath(dir, "test_allowed_paths_1.txt");
 	std::string file_allowed_2 = fs->JoinPath(dir, "test_allowed_paths_2.txt");
@@ -57,7 +57,7 @@ TEST_CASE("Test allowed_paths option", "[odbc]") {
 
 	// Connect to the database using SQLConnect
 	DRIVER_CONNECT_TO_DATABASE(env, dbc,
-	                           "Driver={DuckDB Driver};enable_external_access=false;"
+	                           "Driver={SparcDB Driver};enable_external_access=false;"
 	                           "allowed_paths=['" +
 	                               file_allowed_1 + "', '" + file_allowed_2 + "']");
 
@@ -85,7 +85,7 @@ TEST_CASE("Test allowed_directories option", "[odbc]") {
 	HSTMT hstmt = SQL_NULL_HSTMT;
 
 	// TODO: need to add generic scratch test dir support
-	auto fs = duckdb::FileSystem::CreateLocal();
+	auto fs = sparcdb::FileSystem::CreateLocal();
 	std::string dir = fs->GetWorkingDirectory();
 	std::string dir_allowed_1 = fs->JoinPath(dir, "test_allowed_paths_dir_1");
 	fs->CreateDirectory(dir_allowed_1);
@@ -95,7 +95,7 @@ TEST_CASE("Test allowed_directories option", "[odbc]") {
 
 	// Connect to the database using SQLConnect
 	DRIVER_CONNECT_TO_DATABASE(env, dbc,
-	                           "Driver={DuckDB Driver};enable_external_access=false;"
+	                           "Driver={SparcDB Driver};enable_external_access=false;"
 	                           "allowed_directories=['" +
 	                               dir_allowed_1 + "', '" + dir_allowed_2 + "']");
 

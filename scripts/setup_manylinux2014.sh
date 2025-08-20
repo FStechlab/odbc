@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# This script is used to setup the additional dependencies required by duckdb
+# This script is used to setup the additional dependencies required by sparcdb
 # for the manylinux2014 image. The reason for this to exist in a script is firstly to be able to
 # easily reproduce the same environment locally. Secondly, these steps can be now used
 # both in the x86 jobs as the aarch64 jobs on GH actions (aarch64 jobs need a special env).

@@ -1,18 +1,18 @@
 #ifndef API_INFO_HPP
 #define API_INFO_HPP
 
-#include "duckdb.hpp"
+#include "sparcdb.hpp"
 
 #include <sql.h>
 #include <sqltypes.h>
 #include <sqlext.h>
 #include <unordered_set>
 #include <set>
-#include "duckdb/common/vector.hpp"
+#include "sparcdb/common/vector.hpp"
 
 #define NUM_FUNC_SUPPORTED 4000
 
-namespace duckdb {
+namespace sparcdb {
 
 struct OdbcTypeInfo {
 public:
@@ -58,7 +58,7 @@ public:
 
 	static SQLRETURN GetFunctions30(SQLHDBC connection_handle, SQLUSMALLINT function_id, SQLUSMALLINT *supported_ptr);
 
-	static SQLSMALLINT FindRelatedSQLType(duckdb::LogicalTypeId type_id);
+	static SQLSMALLINT FindRelatedSQLType(sparcdb::LogicalTypeId type_id);
 
 	static void FindDataType(SQLSMALLINT data_type, vector<OdbcTypeInfo> &vec_types);
 
@@ -73,7 +73,7 @@ public:
 	static bool IsNumericInfoType(SQLUSMALLINT info_type);
 
 	//! https://docs.microsoft.com/en-us/sql/odbc/reference/appendixes/display-size?view=sql-server-ver15
-	static SQLINTEGER GetColumnSize(const duckdb::LogicalType &logical_type) {
+	static SQLINTEGER GetColumnSize(const sparcdb::LogicalType &logical_type) {
 		auto sql_type = FindRelatedSQLType(logical_type.id());
 		switch (sql_type) {
 		case SQL_DECIMAL:
@@ -83,7 +83,7 @@ public:
 				case LogicalType::UHUGEINT:
 					return 39;
 				default:
-					return duckdb::DecimalType::GetWidth(logical_type) + duckdb::DecimalType::GetScale(logical_type);
+					return sparcdb::DecimalType::GetWidth(logical_type) + sparcdb::DecimalType::GetScale(logical_type);
 			}
 		case SQL_BIT:
 			return 1;
@@ -121,6 +121,6 @@ public:
 
 }; // end ApiInfo struct
 
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif // API_INFO_HPP

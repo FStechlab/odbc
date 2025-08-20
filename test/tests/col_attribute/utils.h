@@ -1,5 +1,5 @@
-#ifndef DUCKDB_UTILS_H
-#define DUCKDB_UTILS_H
+#ifndef SPARCDB_UTILS_H
+#define SPARCDB_UTILS_H
 
 #include "odbc_test_common.h"
 
@@ -45,4 +45,4 @@ void TestAllFields(SQLHANDLE hstmt, std::map<SQLLEN, ExpectedResult> expected);
 
 } // namespace odbc_col_attribute_test
 
-#endif // DUCKDB_UTILS_H
+#endif // SPARCDB_UTILS_H

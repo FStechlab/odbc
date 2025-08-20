@@ -1,4 +1,4 @@
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "statement_functions.hpp"
 #include "handle_functions.hpp"
 #include "api_info.hpp"
@@ -7,13 +7,13 @@
 #include "jdbc_statement.hpp"
 #include <fstream>
 
-#include "duckdb/main/prepared_statement_data.hpp"
+#include "sparcdb/main/prepared_statement_data.hpp"
 
-using duckdb::hugeint_t;
-using duckdb::idx_t;
-using duckdb::Load;
-using duckdb::LogicalType;
-using duckdb::Value;
+using sparcdb::hugeint_t;
+using sparcdb::idx_t;
+using sparcdb::Load;
+using sparcdb::LogicalType;
+using sparcdb::Value;
 
 /**
  * @brief Binds a buffer to a parameter marker.  See the ODBC documentation for more details, as the arguments are very
@@ -34,7 +34,7 @@ SQLRETURN SQL_API SQLBindParameter(SQLHSTMT statement_handle, SQLUSMALLINT param
                                    SQLSMALLINT input_output_type, SQLSMALLINT value_type, SQLSMALLINT parameter_type,
                                    SQLULEN column_size, SQLSMALLINT decimal_digits, SQLPOINTER parameter_value_ptr,
                                    SQLLEN buffer_length, SQLLEN *str_len_or_ind_ptr) {
-	return duckdb::BindParameterStmt(statement_handle, parameter_number, input_output_type, value_type, parameter_type,
+	return sparcdb::BindParameterStmt(statement_handle, parameter_number, input_output_type, value_type, parameter_type,
 	                                 column_size, decimal_digits, parameter_value_ptr, buffer_length,
 	                                 str_len_or_ind_ptr);
 }
@@ -46,7 +46,7 @@ SQLRETURN SQL_API SQLBindParameter(SQLHSTMT statement_handle, SQLUSMALLINT param
  * @param statement_handle The statement handle
  */
 SQLRETURN SQL_API SQLExecute(SQLHSTMT statement_handle) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
         std::ofstream err("C:\\temp\\datasparc_error.log", std::ios::app);
@@ -69,8 +69,8 @@ SQLRETURN SQL_API SQLExecute(SQLHSTMT statement_handle) {
             if (err.is_open()) {
                 err << "SQLExecute: no prepared SQL while JDBC active" << std::endl;
             }
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLExecute", "No SQL prepared for JDBC execution",
-                                               duckdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLExecute", "No SQL prepared for JDBC execution",
+                                               sparcdb::SQLStateType::ST_HY000, hstmt->dbc->GetDataSourceName());
         }
         com::datasparc::JDBCStatement jdbc_stmt(hstmt->dbc->jdbc_bridge.get());
         SQLRETURN erc = jdbc_stmt.ExecuteDirect(statement_handle, hstmt->jdbc_sql_prepared);
@@ -86,7 +86,7 @@ SQLRETURN SQL_API SQLExecute(SQLHSTMT statement_handle) {
         return erc;
 	}
 
-	return duckdb::BatchExecuteStmt(hstmt);
+	return sparcdb::BatchExecuteStmt(hstmt);
 }
 
 /**
@@ -96,7 +96,7 @@ SQLRETURN SQL_API SQLExecute(SQLHSTMT statement_handle) {
  * @param column_count_ptr The number of columns in the result set, gets set by the function
  */
 SQLRETURN SQL_API SQLNumResultCols(SQLHSTMT statement_handle, SQLSMALLINT *column_count_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -105,21 +105,21 @@ SQLRETURN SQL_API SQLNumResultCols(SQLHSTMT statement_handle, SQLSMALLINT *colum
 	if (!column_count_ptr) {
 		return SQL_ERROR;
 	}
-    // Support JDBC path where DuckDB prepared statement may not exist
+    // Support JDBC path where SparcDB prepared statement may not exist
     if (!hstmt->stmt && hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->IsConnected()) {
         *column_count_ptr = (SQLSMALLINT)hstmt->dbc->jdbc_bridge->GetColumnCount();
         return SQL_SUCCESS;
     }
     *column_count_ptr = (SQLSMALLINT)hstmt->stmt->ColumnCount();
 
-	if (hstmt->stmt->data->statement_type != duckdb::StatementType::SELECT_STATEMENT) {
+	if (hstmt->stmt->data->statement_type != sparcdb::StatementType::SELECT_STATEMENT) {
 		*column_count_ptr = 0;
 	}
 	return SQL_SUCCESS;
 }
 
 SQLRETURN SQL_API SQLNumParams(SQLHSTMT statement_handle, SQLSMALLINT *parameter_count_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -149,7 +149,7 @@ SQLRETURN SQL_API SQLNumParams(SQLHSTMT statement_handle, SQLSMALLINT *parameter
  */
 SQLRETURN SQL_API SQLBindCol(SQLHSTMT statement_handle, SQLUSMALLINT column_number, SQLSMALLINT target_type,
                              SQLPOINTER target_value_ptr, SQLLEN buffer_length, SQLLEN *str_len_or_ind_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -175,7 +175,7 @@ SQLRETURN SQL_API SQLBindCol(SQLHSTMT statement_handle, SQLUSMALLINT column_numb
 SQLRETURN SQL_API SQLDescribeParam(SQLHSTMT statement_handle, SQLUSMALLINT parameter_number, SQLSMALLINT *data_type_ptr,
                                    SQLULEN *parameter_size_ptr, SQLSMALLINT *decimal_digits_ptr,
                                    SQLSMALLINT *nullable_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -184,29 +184,29 @@ SQLRETURN SQL_API SQLDescribeParam(SQLHSTMT statement_handle, SQLUSMALLINT param
 	if (parameter_number <= 0 || parameter_number > hstmt->stmt->named_param_map.size()) {
 		return SQL_ERROR;
 	}
-	// TODO make global maps with type mappings for duckdb <> odbc
+	// TODO make global maps with type mappings for sparcdb <> odbc
 	auto odbc_type = SQL_UNKNOWN_TYPE;
 	auto odbc_size = 0;
 	auto identifier = std::to_string(parameter_number);
 	auto param_type_id = hstmt->stmt->data->GetType(identifier).id();
 	switch (param_type_id) {
-	case duckdb::LogicalTypeId::VARCHAR:
+	case sparcdb::LogicalTypeId::VARCHAR:
 		odbc_type = SQL_VARCHAR;
 		odbc_size = SQL_NO_TOTAL;
 		break;
-	case duckdb::LogicalTypeId::FLOAT:
+	case sparcdb::LogicalTypeId::FLOAT:
 		odbc_type = SQL_FLOAT;
 		odbc_size = sizeof(float);
 		break;
-	case duckdb::LogicalTypeId::DOUBLE:
+	case sparcdb::LogicalTypeId::DOUBLE:
 		odbc_type = SQL_DOUBLE;
 		odbc_size = sizeof(double);
 		break;
-	case duckdb::LogicalTypeId::SMALLINT:
+	case sparcdb::LogicalTypeId::SMALLINT:
 		odbc_type = SQL_SMALLINT;
 		odbc_size = sizeof(int16_t);
 		break;
-	case duckdb::LogicalTypeId::INTEGER:
+	case sparcdb::LogicalTypeId::INTEGER:
 		odbc_type = SQL_INTEGER;
 		odbc_size = sizeof(int32_t);
 		break;
@@ -231,7 +231,7 @@ static SQLRETURN DescribeColInternal(SQLHSTMT statement_handle, SQLUSMALLINT col
                                      SQLSMALLINT buffer_length, SQLSMALLINT *name_length_ptr,
                                      SQLSMALLINT *data_type_ptr, SQLULEN *column_size_ptr,
                                      SQLSMALLINT *decimal_digits_ptr, SQLSMALLINT *nullable_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -242,12 +242,12 @@ static SQLRETURN DescribeColInternal(SQLHSTMT statement_handle, SQLUSMALLINT col
         auto *jdbc = hstmt->dbc->jdbc_bridge.get();
         int col_count = jdbc->GetColumnCount();
         if (column_number < 1 || (col_count > 0 && column_number > (SQLUSMALLINT)col_count)) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLDescribeCol", "Invalid descriptor index",
-                                               duckdb::SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLDescribeCol", "Invalid descriptor index",
+                                               sparcdb::SQLStateType::ST_07009, hstmt->dbc->GetDataSourceName());
         }
         if (column_name) {
             std::string name = jdbc->GetColumnName((int)column_number);
-            duckdb::OdbcUtils::WriteString(name, column_name, buffer_length, name_length_ptr);
+            sparcdb::OdbcUtils::WriteString(name, column_name, buffer_length, name_length_ptr);
         }
         if (data_type_ptr) {
             int jdbc_type = jdbc->GetColumnType((int)column_number);
@@ -287,22 +287,22 @@ static SQLRETURN DescribeColInternal(SQLHSTMT statement_handle, SQLUSMALLINT col
 		return SQL_ERROR;
 	}
 
-	duckdb::idx_t col_idx = column_number - 1;
+	sparcdb::idx_t col_idx = column_number - 1;
 
-	duckdb::OdbcUtils::WriteString(hstmt->stmt->GetNames()[col_idx], column_name, buffer_length, name_length_ptr);
+	sparcdb::OdbcUtils::WriteString(hstmt->stmt->GetNames()[col_idx], column_name, buffer_length, name_length_ptr);
 
 	LogicalType col_type = hstmt->stmt->GetTypes()[col_idx];
 
 	if (data_type_ptr) {
-		*data_type_ptr = duckdb::ApiInfo::FindRelatedSQLType(col_type.id());
+		*data_type_ptr = sparcdb::ApiInfo::FindRelatedSQLType(col_type.id());
 	}
 	if (column_size_ptr) {
-		*column_size_ptr = duckdb::ApiInfo::GetColumnSize(hstmt->stmt->GetTypes()[col_idx]);
+		*column_size_ptr = sparcdb::ApiInfo::GetColumnSize(hstmt->stmt->GetTypes()[col_idx]);
 	}
 	if (decimal_digits_ptr) {
 		*decimal_digits_ptr = 0;
-		if (col_type.id() == duckdb::LogicalTypeId::DECIMAL) {
-			*decimal_digits_ptr = duckdb::DecimalType::GetScale(col_type);
+		if (col_type.id() == sparcdb::LogicalTypeId::DECIMAL) {
+			*decimal_digits_ptr = sparcdb::DecimalType::GetScale(col_type);
 		}
 	}
 	if (nullable_ptr) {
@@ -322,11 +322,11 @@ SQLRETURN SQL_API SQLDescribeColW(SQLHSTMT statement_handle, SQLUSMALLINT column
                                   SQLSMALLINT buffer_length, SQLSMALLINT *name_length_ptr, SQLSMALLINT *data_type_ptr,
                                   SQLULEN *column_size_ptr, SQLSMALLINT *decimal_digits_ptr,
                                   SQLSMALLINT *nullable_ptr) {
-	auto column_name_vec = duckdb::widechar::utf8_alloc_out_vec(buffer_length);
+	auto column_name_vec = sparcdb::widechar::utf8_alloc_out_vec(buffer_length);
 	auto ret = DescribeColInternal(statement_handle, column_number, column_name_vec.data(),
 	                               static_cast<SQLSMALLINT>(column_name_vec.size()), name_length_ptr, data_type_ptr,
 	                               column_size_ptr, decimal_digits_ptr, nullable_ptr);
-	duckdb::widechar::utf16_write_str(ret, column_name_vec, column_name, buffer_length, name_length_ptr);
+	sparcdb::widechar::utf16_write_str(ret, column_name_vec, column_name, buffer_length, name_length_ptr);
 	return ret;
 }
 
@@ -338,7 +338,7 @@ SQLRETURN SQL_API SQLDescribeColW(SQLHSTMT statement_handle, SQLUSMALLINT column
  * @return
  */
 SQLRETURN SQL_API SQLParamData(SQLHSTMT statement_handle, SQLPOINTER *value_ptr_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
@@ -362,7 +362,7 @@ SQLRETURN SQL_API SQLParamData(SQLHSTMT statement_handle, SQLPOINTER *value_ptr_
  * @return
  */
 SQLRETURN SQL_API SQLPutData(SQLHSTMT statement_handle, SQLPOINTER data_ptr, SQLLEN str_len_or_ind_ptr) {
-	duckdb::OdbcHandleStmt *hstmt = nullptr;
+	sparcdb::OdbcHandleStmt *hstmt = nullptr;
 	SQLRETURN ret = ConvertHSTMTPrepared(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;

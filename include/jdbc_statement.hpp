@@ -1,6 +1,6 @@
 #pragma once
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "jdbc_bridge.hpp"
 #include <string>
 

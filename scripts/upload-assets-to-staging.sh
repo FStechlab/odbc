@@ -13,18 +13,18 @@ fi
 
 set -e
 
-# skip if repo is not in duckdb organization
-if [ "$GITHUB_REPOSITORY_OWNER" != "duckdb" ]; then
-  echo "Repository is $GITHUB_REPOSITORY_OWNER (not duckdb)"
+# skip if repo is not in sparcdb organization
+if [ "$GITHUB_REPOSITORY_OWNER" != "sparcdb" ]; then
+  echo "Repository is $GITHUB_REPOSITORY_OWNER (not sparcdb)"
   exit 0
 fi
 
 FOLDER="$1"
 DRY_RUN_PARAM=""
 
-# dryrun if repo is not duckdb/duckdb-odbc
-if [ "$GITHUB_REPOSITORY" != "duckdb/duckdb-odbc" ]; then
-  echo "Repository is $GITHUB_REPOSITORY (not duckdb/duckdb-odbc)"
+# dryrun if repo is not sparcdb/sparcdb-odbc
+if [ "$GITHUB_REPOSITORY" != "sparcdb/sparcdb-odbc" ]; then
+  echo "Repository is $GITHUB_REPOSITORY (not sparcdb/sparcdb-odbc)"
   DRY_RUN_PARAM="--dryrun"
 fi
 # dryrun if we are not in main
@@ -60,5 +60,5 @@ python3 -m pip install awscli
 
 for var in "${@: 2}"
 do
-    aws s3 cp $var s3://duckdb-staging/$TARGET/$GITHUB_REPOSITORY/$FOLDER/ $DRY_RUN_PARAM --region us-east-2
+    aws s3 cp $var s3://sparcdb-staging/$TARGET/$GITHUB_REPOSITORY/$FOLDER/ $DRY_RUN_PARAM --region us-east-2
 done

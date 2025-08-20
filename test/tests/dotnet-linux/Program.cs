@@ -25,7 +25,7 @@ class Program
 
     static void Main(string[] args)
     {
-        using (OdbcConnection conn = new OdbcConnection("Driver={DuckDB Driver}"))
+        using (OdbcConnection conn = new OdbcConnection("Driver={SparcDB Driver}"))
         {
             conn.Open();
 

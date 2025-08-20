@@ -62,8 +62,8 @@ ignored_files = [
     '_generated',
     'tpce_flat_input.hpp',
     'test_csv_header.hpp',
-    'duckdb.cpp',
-    'duckdb.hpp',
+    'sparcdb.cpp',
+    'sparcdb.hpp',
     'json.hpp',
     'sqlite3.h',
     'shell.c',
@@ -86,7 +86,7 @@ ignored_files = [
     'icu-collate.hpp',
     'yyjson.cpp',
     'yyjson.hpp',
-    'duckdb_pdqsort.hpp',
+    'sparcdb_pdqsort.hpp',
     'stubdata.cpp',
     'nf_calendar.cpp',
     'nf_calendar.h',
@@ -98,7 +98,7 @@ ignored_files = [
     'function_list.cpp',
 ]
 ignored_directories = [
-    'src/duckdb',
+    'src/sparcdb',
     'scripts/__pycache__',
     'test/tests/dotnet',
     'test/tests/dotnet-linux',
@@ -248,7 +248,7 @@ format_commands = {
 difference_files = []
 
 header_top = "//===----------------------------------------------------------------------===//\n"
-header_top += "//                         DuckDB\n" + "//\n"
+header_top += "//                         SparcDB\n" + "//\n"
 header_bottom = "//\n" + "//\n"
 header_bottom += "//===----------------------------------------------------------------------===//\n\n"
 base_dir = os.path.join(os.getcwd(), 'src/include')

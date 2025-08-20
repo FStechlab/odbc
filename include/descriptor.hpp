@@ -2,7 +2,7 @@
 #define DESCRIPTOR_HPP
 
 // needs to be first because BOOL
-#include "duckdb.hpp"
+#include "sparcdb.hpp"
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -11,7 +11,7 @@
 #include "sqlext.h"
 #include <sqltypes.h>
 
-namespace duckdb {
+namespace sparcdb {
 
 struct DescRecord {
 public:
@@ -19,13 +19,13 @@ public:
 	DescRecord(const DescRecord &other);
 	SQLRETURN SetSqlDescType(SQLSMALLINT type);
 	SQLRETURN SetSqlDataType(SQLSMALLINT type);
-	void SetDescUnsignedField(const duckdb::LogicalType &type);
+	void SetDescUnsignedField(const sparcdb::LogicalType &type);
 
 public:
-	SQLSMALLINT sql_desc_auto_unique_value = SQL_FALSE; // DuckDB doesn't support auto unique value
+	SQLSMALLINT sql_desc_auto_unique_value = SQL_FALSE; // SparcDB doesn't support auto unique value
 	std::string sql_desc_base_column_name;
 	std::string sql_desc_base_table_name;
-	SQLINTEGER sql_desc_case_sensitive = SQL_FALSE; // DuckDB is case insensitive
+	SQLINTEGER sql_desc_case_sensitive = SQL_FALSE; // SparcDB is case insensitive
 	std::string sql_desc_catalog_name;
 	SQLSMALLINT sql_desc_concise_type;
 	SQLPOINTER sql_desc_data_ptr;
@@ -74,6 +74,6 @@ public:
 	SQLSMALLINT sql_desc_count;
 	SQLULEN *sql_desc_rows_processed_ptr;
 };
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif

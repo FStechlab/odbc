@@ -18,10 +18,10 @@ SQLRETURN JDBCCatalog::GetTables(SQLHSTMT statement_handle,
                                 const std::string& table_name,
                                 const std::string& table_type) {
     if (!jdbc_bridge_ || !jdbc_bridge_->IsConnected()) {
-        duckdb::OdbcHandleStmt *hstmt = nullptr;
-        if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                              "JDBC bridge not connected", duckdb::SQLStateType::ST_08003,
+        sparcdb::OdbcHandleStmt *hstmt = nullptr;
+        if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                              "JDBC bridge not connected", sparcdb::SQLStateType::ST_08003,
                                               hstmt->dbc->GetDataSourceName());
         }
         return SQL_ERROR;
@@ -33,10 +33,10 @@ SQLRETURN JDBCCatalog::GetTables(SQLHSTMT statement_handle,
         (table_type.empty() || table_type == "%" || table_type == "'%'") ) {
         // Use DatabaseMetaData.getCatalogs() to enumerate all catalogs at server level
         if (!jdbc_bridge_->GetCatalogs()) {
-            duckdb::OdbcHandleStmt *hstmt = nullptr;
-            if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-                return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                                  "JDBC getCatalogs failed", duckdb::SQLStateType::ST_HY000,
+            sparcdb::OdbcHandleStmt *hstmt = nullptr;
+            if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+                return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                                  "JDBC getCatalogs failed", sparcdb::SQLStateType::ST_HY000,
                                                   hstmt->dbc->GetDataSourceName());
             }
             return SQL_ERROR;
@@ -56,10 +56,10 @@ SQLRETURN JDBCCatalog::GetTables(SQLHSTMT statement_handle,
         // Enumerate schemas via JDBC metadata and synthesize SQLTables-shaped rows (5 cols)
         // logging removed
         if (!jdbc_bridge_->GetSchemas(catalog_name)) {
-            duckdb::OdbcHandleStmt *hstmt = nullptr;
-            if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-                return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                                   "JDBC getSchemas failed", duckdb::SQLStateType::ST_HY000,
+            sparcdb::OdbcHandleStmt *hstmt = nullptr;
+            if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+                return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                                   "JDBC getSchemas failed", sparcdb::SQLStateType::ST_HY000,
                                                    hstmt->dbc->GetDataSourceName());
             }
             return SQL_ERROR;
@@ -94,10 +94,10 @@ SQLRETURN JDBCCatalog::GetTables(SQLHSTMT statement_handle,
     if (catalog_name.empty() || catalog_name == SQL_ALL_CATALOGS || catalog_name == "%" || catalog_name == "'%'") {
         // Enumerate catalogs
         if (!jdbc_bridge_->GetCatalogs()) {
-            duckdb::OdbcHandleStmt *hstmt = nullptr;
-            if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-                return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                                  "JDBC getCatalogs failed (for table enumeration)", duckdb::SQLStateType::ST_HY000,
+            sparcdb::OdbcHandleStmt *hstmt = nullptr;
+            if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+                return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                                  "JDBC getCatalogs failed (for table enumeration)", sparcdb::SQLStateType::ST_HY000,
                                                   hstmt->dbc->GetDataSourceName());
             }
             return SQL_ERROR;
@@ -147,10 +147,10 @@ SQLRETURN JDBCCatalog::GetTables(SQLHSTMT statement_handle,
 
     // General table enumeration: use DatabaseMetaData.getTables directly and adopt the result
     if (!jdbc_bridge_->GetTables(catalog_name, schema_name, table_name, table_type)) {
-        duckdb::OdbcHandleStmt *hstmt = nullptr;
-        if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                              "JDBC getTables failed", duckdb::SQLStateType::ST_HY000,
+        sparcdb::OdbcHandleStmt *hstmt = nullptr;
+        if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                              "JDBC getTables failed", sparcdb::SQLStateType::ST_HY000,
                                               hstmt->dbc->GetDataSourceName());
         }
         return SQL_ERROR;
@@ -166,10 +166,10 @@ SQLRETURN JDBCCatalog::GetColumns(SQLHSTMT statement_handle,
                                  const std::string& table_name, 
                                  const std::string& column_name) {
     if (!jdbc_bridge_ || !jdbc_bridge_->IsConnected()) {
-        duckdb::OdbcHandleStmt *hstmt = nullptr;
-        if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColumns",
-                                              "JDBC bridge not connected", duckdb::SQLStateType::ST_08003,
+        sparcdb::OdbcHandleStmt *hstmt = nullptr;
+        if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColumns",
+                                              "JDBC bridge not connected", sparcdb::SQLStateType::ST_08003,
                                               hstmt->dbc->GetDataSourceName());
         }
         return SQL_ERROR;
@@ -177,10 +177,10 @@ SQLRETURN JDBCCatalog::GetColumns(SQLHSTMT statement_handle,
     
     // Use JDBC to get columns
     if (!jdbc_bridge_->GetColumns(schema_name, table_name)) {
-        duckdb::OdbcHandleStmt *hstmt = nullptr;
-        if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColumns",
-                                              "JDBC getColumns failed", duckdb::SQLStateType::ST_HY000,
+        sparcdb::OdbcHandleStmt *hstmt = nullptr;
+        if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLColumns",
+                                              "JDBC getColumns failed", sparcdb::SQLStateType::ST_HY000,
                                               hstmt->dbc->GetDataSourceName());
         }
         return SQL_ERROR;
@@ -192,10 +192,10 @@ SQLRETURN JDBCCatalog::GetColumns(SQLHSTMT statement_handle,
 
 SQLRETURN JDBCCatalog::GetSchemas(SQLHSTMT statement_handle) {
     if (!jdbc_bridge_ || !jdbc_bridge_->IsConnected()) {
-        duckdb::OdbcHandleStmt *hstmt = nullptr;
-        if (duckdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
-            return duckdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
-                                              "JDBC bridge not connected", duckdb::SQLStateType::ST_08003,
+        sparcdb::OdbcHandleStmt *hstmt = nullptr;
+        if (sparcdb::ConvertHSTMT(statement_handle, hstmt) == SQL_SUCCESS && hstmt) {
+            return sparcdb::SetDiagnosticRecord(hstmt, SQL_ERROR, "SQLTables",
+                                              "JDBC bridge not connected", sparcdb::SQLStateType::ST_08003,
                                               hstmt->dbc->GetDataSourceName());
         }
         return SQL_ERROR;
@@ -268,7 +268,7 @@ SQLRETURN JDBCCatalog::ConvertJDBCResultToODBC(SQLHSTMT statement_handle,
 }
 
 SQLRETURN JDBCCatalog::ExecuteCatalogQuery(SQLHSTMT statement_handle, const std::string& sql) {
-    return duckdb::ExecDirectStmt(statement_handle, (SQLCHAR*)sql.c_str(), static_cast<SQLINTEGER>(sql.size()));
+    return sparcdb::ExecDirectStmt(statement_handle, (SQLCHAR*)sql.c_str(), static_cast<SQLINTEGER>(sql.size()));
 }
 
 } // namespace datasparc

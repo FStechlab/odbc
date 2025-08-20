@@ -19,7 +19,7 @@ add_library(
   jdbc_statement.cpp
   debug_segv.cpp)
 
-target_compile_definitions(odbc_src PRIVATE -DDUCKDB_STATIC_BUILD)
+target_compile_definitions(odbc_src PRIVATE -DSPARCDB_STATIC_BUILD)
 if(JDBC_DRIVER_AVAILABLE)
   target_compile_definitions(odbc_src PRIVATE -DJDBC_DRIVER_AVAILABLE)
 else()

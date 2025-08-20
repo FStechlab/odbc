@@ -1,7 +1,7 @@
-#ifndef DUCKDB_CONNECT_H
-#define DUCKDB_CONNECT_H
+#ifndef SPARCDB_CONNECT_H
+#define SPARCDB_CONNECT_H
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 #include "handle_functions.hpp"
 
 #include <locale>
@@ -10,7 +10,7 @@
 #define ROW_DEL     ';'
 #define KEY_VAL_DEL '='
 
-namespace duckdb {
+namespace sparcdb {
 
 class Connect {
 public:
@@ -45,8 +45,8 @@ private:
 
 	map<string, bool> seen_config_options;
 	case_insensitive_map_t<Value> config_map;
-	duckdb::DBConfig config;
+	sparcdb::DBConfig config;
 };
 
-} // namespace duckdb
-#endif // DUCKDB_CONNECT_H
+} // namespace sparcdb
+#endif // SPARCDB_CONNECT_H

@@ -3,10 +3,10 @@
 #include "odbc_utils.hpp"
 #include "parameter_descriptor.hpp"
 #include <fstream>
-#include "duckdb.hpp"
-#include "duckdb/common/virtual_file_system.hpp"
+#include "sparcdb.hpp"
+#include "sparcdb/common/virtual_file_system.hpp"
 
-SQLRETURN duckdb::SetDiagnosticRecord(OdbcHandle *handle, const SQLRETURN &ret, const std::string &component,
+SQLRETURN sparcdb::SetDiagnosticRecord(OdbcHandle *handle, const SQLRETURN &ret, const std::string &component,
                                       const std::string &msg, const SQLStateType &sqlstate_type,
                                       const std::string &server_name) {
 	DiagRecord diag_rec(msg, sqlstate_type, server_name);
@@ -16,7 +16,7 @@ SQLRETURN duckdb::SetDiagnosticRecord(OdbcHandle *handle, const SQLRETURN &ret, 
 	return ret;
 }
 
-SQLRETURN duckdb::ConvertHandle(SQLHANDLE &handle, OdbcHandle *&hdl) {
+SQLRETURN sparcdb::ConvertHandle(SQLHANDLE &handle, OdbcHandle *&hdl) {
 	if (!handle) {
 		return SQL_INVALID_HANDLE;
 	}
@@ -29,7 +29,7 @@ SQLRETURN duckdb::ConvertHandle(SQLHANDLE &handle, OdbcHandle *&hdl) {
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertEnvironment(SQLHANDLE &environment_handle, OdbcHandleEnv *&env) {
+SQLRETURN sparcdb::ConvertEnvironment(SQLHANDLE &environment_handle, OdbcHandleEnv *&env) {
 	if (!environment_handle) {
 		return SQL_INVALID_HANDLE;
 	}
@@ -46,7 +46,7 @@ SQLRETURN duckdb::ConvertEnvironment(SQLHANDLE &environment_handle, OdbcHandleEn
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertConnection(SQLHANDLE &connection_handle, OdbcHandleDbc *&dbc) {
+SQLRETURN sparcdb::ConvertConnection(SQLHANDLE &connection_handle, OdbcHandleDbc *&dbc) {
 	if (!connection_handle) {
 		return SQL_INVALID_HANDLE;
 	}
@@ -58,7 +58,7 @@ SQLRETURN duckdb::ConvertConnection(SQLHANDLE &connection_handle, OdbcHandleDbc 
 	// Debug: Check connection status when connection handle is validated
     // logging removed
 	
-    // In JDBC-only mode, we may not have a DuckDB connection. Do not create fallback here.
+    // In JDBC-only mode, we may not have a SparcDB connection. Do not create fallback here.
 
 	// ODBC requires to clean up the diagnostic for every ODBC function call
 	dbc->odbc_diagnostic->Clean();
@@ -66,7 +66,7 @@ SQLRETURN duckdb::ConvertConnection(SQLHANDLE &connection_handle, OdbcHandleDbc 
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertHSTMT(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
+SQLRETURN sparcdb::ConvertHSTMT(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
 	if (!statement_handle) {
 		return SQL_INVALID_HANDLE;
 	}
@@ -79,7 +79,7 @@ SQLRETURN duckdb::ConvertHSTMT(SQLHANDLE &statement_handle, OdbcHandleStmt *&hst
     // logging removed
 	
     if (!hstmt->dbc || !hstmt->dbc->conn) {
-        // In JDBC-only mode, allow statements without DuckDB connection as long as JDBC is connected
+        // In JDBC-only mode, allow statements without SparcDB connection as long as JDBC is connected
         if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->IsConnected()) {
             // Clean diagnostics and continue
             hstmt->odbc_diagnostic->Clean();
@@ -95,12 +95,12 @@ SQLRETURN duckdb::ConvertHSTMT(SQLHANDLE &statement_handle, OdbcHandleStmt *&hst
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertHSTMTPrepared(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
+SQLRETURN sparcdb::ConvertHSTMTPrepared(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
-    // When using the JDBC bridge path, we may not have a DuckDB prepared statement
+    // When using the JDBC bridge path, we may not have a SparcDB prepared statement
     // Allow execution to proceed in that case
     if (!hstmt->stmt) {
         if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->IsConnected()) {
@@ -115,12 +115,12 @@ SQLRETURN duckdb::ConvertHSTMTPrepared(SQLHANDLE &statement_handle, OdbcHandleSt
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertHSTMTResult(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
+SQLRETURN sparcdb::ConvertHSTMTResult(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt) {
 	SQLRETURN ret = ConvertHSTMT(statement_handle, hstmt);
 	if (ret != SQL_SUCCESS) {
 		return ret;
 	}
-    // When using the JDBC bridge path, the DuckDB result set may be empty
+    // When using the JDBC bridge path, the SparcDB result set may be empty
     if (!hstmt->res) {
         if (hstmt->dbc && hstmt->dbc->jdbc_bridge && hstmt->dbc->jdbc_bridge->HasResults()) {
             return SQL_SUCCESS;
@@ -135,7 +135,7 @@ SQLRETURN duckdb::ConvertHSTMTResult(SQLHANDLE &statement_handle, OdbcHandleStmt
 	return SQL_SUCCESS;
 }
 
-SQLRETURN duckdb::ConvertDescriptor(SQLHANDLE &descriptor_handle, duckdb::OdbcHandleDesc *&desc) {
+SQLRETURN sparcdb::ConvertDescriptor(SQLHANDLE &descriptor_handle, sparcdb::OdbcHandleDesc *&desc) {
 	if (!descriptor_handle) {
 		return SQL_INVALID_HANDLE;
 	}

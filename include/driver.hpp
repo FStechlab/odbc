@@ -1,12 +1,12 @@
 #ifndef DRIVER_HPP
 #define DRIVER_HPP
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 
 SQLRETURN FreeHandle(SQLSMALLINT handle_type, SQLHANDLE handle);
 
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif

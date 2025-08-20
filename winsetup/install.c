@@ -17,7 +17,7 @@ static const char *driver_name = "Datasparc ODBC-JDBC Bridge";
 static const char *data_source_name = "Datasparc Bridge";
 static const char *driver_dll = "datasparc_odbc_jdbc_bridge.dll";
 static const char *driver_dl_ls = "datasparc_odbc_jdbc_bridge_setup.dll";
-static const char *duckdb_odbc_ver = "1.0";
+static const char *sparcdb_odbc_ver = "1.0";
 
 // global option do show or not message box, useful on the CI
 static bool show_msg_box = true;
@@ -87,7 +87,7 @@ static BOOL InstallMyDriver(const char *driverpath, const char *drivername) {
 	snprintf(driver, driverlen,
 	         "%s;Driver=%s\\%s;Setup=%s\\%s;APILevel=1;"
 	         "ConnectFunctions=YYN;DriverODBCVer=%s;SQLLevel=3;",
-	         drivername, driverpath, driver_dll, driverpath, driver_dl_ls, duckdb_odbc_ver);
+	         drivername, driverpath, driver_dll, driverpath, driver_dl_ls, sparcdb_odbc_ver);
 
 
 

@@ -75,6 +75,8 @@ private:
     jobject statement_;
     jobject result_set_;
     jobject result_set_metadata_;
+    // Cached JNI method IDs for performance
+    jmethodID rs_next_method_ = nullptr;
 #endif
     bool connected_;
     int column_count_;
@@ -96,6 +98,8 @@ private:
     std::string DescribeAndClearJavaException();
     jstring CreateJString(const std::string& str);
     std::string JStringToString(jstring jstr);
+    // Cache frequently used ResultSet methods when a new result set is installed
+    void CacheResultSetMethods();
 #endif
 };
 

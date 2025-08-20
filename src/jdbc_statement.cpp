@@ -52,8 +52,8 @@ SQLRETURN JDBCStatement::AdoptCurrentResult(SQLHSTMT statement_handle) {
         return SQL_ERROR;
     }
     // Only set up the ODBC stmt to read the existing JDBC result
-    duckdb::OdbcHandleStmt *hstmt = nullptr;
-    SQLRETURN ret = duckdb::ConvertHSTMT(statement_handle, hstmt);
+    sparcdb::OdbcHandleStmt *hstmt = nullptr;
+    SQLRETURN ret = sparcdb::ConvertHSTMT(statement_handle, hstmt);
     if (ret != SQL_SUCCESS) {
         return ret;
     }
@@ -167,8 +167,8 @@ SQLRETURN JDBCStatement::CreateResultSetFromJDBC(SQLHSTMT statement_handle) {
     
     // Get the ODBC statement handle
     // logging removed
-    duckdb::OdbcHandleStmt *hstmt = nullptr;
-    SQLRETURN ret = duckdb::ConvertHSTMT(statement_handle, hstmt);
+    sparcdb::OdbcHandleStmt *hstmt = nullptr;
+    SQLRETURN ret = sparcdb::ConvertHSTMT(statement_handle, hstmt);
     if (ret != SQL_SUCCESS) {
         // logging removed
         return ret;
@@ -192,7 +192,7 @@ SQLRETURN JDBCStatement::CreateResultSetFromJDBC(SQLHSTMT statement_handle) {
 
 SQLRETURN JDBCStatement::ConvertJDBCToODBC(SQLHSTMT statement_handle) {
     // This would contain logic to convert JDBC ResultSet to ODBC format
-    // For MVP, we're using a hybrid approach with DuckDB for structure
+    // For MVP, we're using a hybrid approach with SparcDB for structure
     // and JDBC for data
     return SQL_SUCCESS;
 }

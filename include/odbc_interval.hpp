@@ -1,11 +1,11 @@
 #ifndef ODBC_INTERVAL_HPP
 #define ODBC_INTERVAL_HPP
 
-#include "duckdb_odbc.hpp"
-#include "duckdb/common/types.hpp"
-#include "duckdb/common/types/value.hpp"
+#include "sparcdb_odbc.hpp"
+#include "sparcdb/common/types.hpp"
+#include "sparcdb/common/types/value.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 struct OdbcInterval {
 public:
 	static bool GetInterval(Value &value, interval_t &interval, OdbcHandleStmt *hstmt);
@@ -42,5 +42,5 @@ public:
 
 	static SQLSMALLINT GetIntervalCode(SQLSMALLINT value_type);
 };
-} // namespace duckdb
+} // namespace sparcdb
 #endif

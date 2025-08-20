@@ -6,11 +6,11 @@
 #define UTF_CPP_CPLUSPLUS 199711L
 #include "utf8.h"
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
 #include "widechar_utf16.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 namespace widechar {
 
 static const uint32_t invalid_char_replacement = 0xfffd;
@@ -120,7 +120,7 @@ static void utf16_write_str_internal(SQLRETURN ret, const std::vector<SQLCHAR> &
 	}
 
 	// Convert and write UTF-16 string
-	auto utf16_vec = duckdb::widechar::utf8_to_utf16_lenient(utf8_vec.data(), len_utf8);
+	auto utf16_vec = sparcdb::widechar::utf8_to_utf16_lenient(utf8_vec.data(), len_utf8);
 	std::size_t len_chars = std::min(utf16_vec.size(), static_cast<std::size_t>(buffer_len_chars - 1));
 	if (utf16_str_out != nullptr) {
 		std::memcpy(utf16_str_out, utf16_vec.data(), len_chars * sizeof(SQLWCHAR));
@@ -198,4 +198,4 @@ std::string utf16_conv::to_utf8_str() {
 }
 
 } // namespace widechar
-} // namespace duckdb
+} // namespace sparcdb

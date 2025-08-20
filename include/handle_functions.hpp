@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 
 /**
  * @brief Sets the diagnostic record for the given handle and returns the given return value
@@ -77,6 +77,6 @@ SQLRETURN ConvertHSTMTResult(SQLHANDLE &statement_handle, OdbcHandleStmt *&hstmt
  */
 SQLRETURN ConvertDescriptor(SQLHANDLE &descriptor_handle, OdbcHandleDesc *&desc);
 
-} // namespace duckdb
+} // namespace sparcdb
 
 #endif // HANDLE_FUNCTIONS_HPP

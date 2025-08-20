@@ -184,7 +184,7 @@ void METADATA_CHECK(HSTMT &hstmt, SQLUSMALLINT col_num, const std::string &expec
 
 void DRIVER_CONNECT_TO_DATABASE(SQLHANDLE &env, SQLHANDLE &dbc, const std::string &extra_params) {
 	std::string dsn;
-	std::string default_dsn = "duckdbmemory";
+	std::string default_dsn = "sparcdbmemory";
 	SQLCHAR str[1024];
 	SQLSMALLINT strl;
 	auto tmp = getenv("COMMON_CONNECTION_STRING_FOR_REGRESSION_TEST");
@@ -219,7 +219,7 @@ void DRIVER_CONNECT_TO_DATABASE(SQLHANDLE &env, SQLHANDLE &dbc, const std::strin
 }
 
 void CONNECT_TO_DATABASE(SQLHANDLE &env, SQLHANDLE &dbc) {
-	std::string dsn = "DuckDB";
+	std::string dsn = "SparcDB";
 
 	SQLRETURN ret = SQLAllocHandle(SQL_HANDLE_ENV, nullptr, &env);
 	REQUIRE(ret == SQL_SUCCESS);
@@ -283,12 +283,12 @@ void InitializeDatabase(HSTMT &hstmt) {
 
 	EXEC_SQL(hstmt, "CREATE TABLE lo_test_table (id int4, large_data blob);");
 
-	EXEC_SQL(hstmt, "CREATE SCHEMA IF NOT EXISTS ducks;");
-	EXEC_SQL(hstmt, "DROP TABLE IF EXISTS ducks.test_table_2;");
-	EXEC_SQL(hstmt, "CREATE TABLE ducks.test_table_2 (id integer PRIMARY KEY, t varchar(20));");
-	EXEC_SQL(hstmt, "INSERT INTO ducks.test_table_2 VALUES (1, 'quack');");
-	EXEC_SQL(hstmt, "INSERT INTO ducks.test_table_2 VALUES (2, 'quack quack');");
-	EXEC_SQL(hstmt, "INSERT INTO ducks.test_table_2 VALUES (3, 'quack quack quack');");
+	EXEC_SQL(hstmt, "CREATE SCHEMA IF NOT EXISTS sparcs;");
+	EXEC_SQL(hstmt, "DROP TABLE IF EXISTS sparcs.test_table_2;");
+	EXEC_SQL(hstmt, "CREATE TABLE sparcs.test_table_2 (id integer PRIMARY KEY, t varchar(20));");
+	EXEC_SQL(hstmt, "INSERT INTO sparcs.test_table_2 VALUES (1, 'quack');");
+	EXEC_SQL(hstmt, "INSERT INTO sparcs.test_table_2 VALUES (2, 'quack quack');");
+	EXEC_SQL(hstmt, "INSERT INTO sparcs.test_table_2 VALUES (3, 'quack quack quack');");
 }
 
 std::map<SQLSMALLINT, SQLULEN> InitializeTypesMap() {
@@ -311,7 +311,7 @@ SQLCHAR *ConvertToSQLCHAR(const std::string &str) {
 }
 
 std::vector<SQLWCHAR> ConvertToSQLWCHAR(const char *str) {
-	return duckdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(str), std::strlen(str));
+	return sparcdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(str), std::strlen(str));
 }
 
 std::vector<SQLWCHAR> ConvertToSQLWCHARNTS(const char *str) {
@@ -321,7 +321,7 @@ std::vector<SQLWCHAR> ConvertToSQLWCHARNTS(const char *str) {
 }
 
 std::vector<SQLWCHAR> ConvertToSQLWCHAR(const std::string &str) {
-	return duckdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(str.data()), str.length());
+	return sparcdb::widechar::utf8_to_utf16_lenient(reinterpret_cast<const SQLCHAR *>(str.data()), str.length());
 }
 
 std::vector<SQLWCHAR> ConvertToSQLWCHARNTS(const std::string &str) {
@@ -335,8 +335,8 @@ std::string ConvertToString(SQLCHAR *str) {
 }
 
 std::string ConvertToString(SQLWCHAR *str) {
-	std::size_t len = duckdb::widechar::utf16_length(str);
-	auto vec = duckdb::widechar::utf16_to_utf8_lenient(str, len);
+	std::size_t len = sparcdb::widechar::utf16_length(str);
+	auto vec = sparcdb::widechar::utf16_to_utf8_lenient(str, len);
 	return std::string(reinterpret_cast<char *>(vec.data()), vec.size());
 }
 
@@ -362,12 +362,12 @@ std::string ConvertHexToString(SQLCHAR val[16], int precision) {
 }
 
 std::string GetTesterDirectory() {
-	duckdb::unique_ptr<duckdb::FileSystem> fs = duckdb::FileSystem::CreateLocal();
+	sparcdb::unique_ptr<sparcdb::FileSystem> fs = sparcdb::FileSystem::CreateLocal();
 	auto cwd = fs->GetWorkingDirectory();
 	std::string current_directory = cwd + "/test/sql/storage_version/storage_version.db";
 	if (!fs->FileExists(current_directory)) {
-		auto base_dir = cwd.substr(0, cwd.rfind("duckdb"));
-		auto s = base_dir + "duckdb/test/sql/storage_version/storage_version.db";
+		auto base_dir = cwd.substr(0, cwd.rfind("sparcdb"));
+		auto s = base_dir + "sparcdb/test/sql/storage_version/storage_version.db";
 		if (!fs->FileExists(s)) {
 			throw std::runtime_error("Could not find storage_version.db file.");
 		}

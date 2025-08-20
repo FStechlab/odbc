@@ -1,20 +1,20 @@
 #ifndef ODBC_DIAGNOSTIC_HPP
 #define ODBC_DIAGNOSTIC_HPP
 
-#include "duckdb.hpp"
-#include "duckdb/common/windows.hpp"
-#include "duckdb/common/enum_class_hash.hpp"
+#include "sparcdb.hpp"
+#include "sparcdb/common/windows.hpp"
+#include "sparcdb/common/enum_class_hash.hpp"
 
 #include "sqlext.h"
 #include "sqltypes.h"
 
-#include "duckdb/common/string.hpp"
-#include "duckdb/common/stack.hpp"
-#include "duckdb/common/vector.hpp"
-#include "duckdb/common/set.hpp"
-#include "duckdb/common/unordered_map.hpp"
+#include "sparcdb/common/string.hpp"
+#include "sparcdb/common/stack.hpp"
+#include "sparcdb/common/vector.hpp"
+#include "sparcdb/common/set.hpp"
+#include "sparcdb/common/unordered_map.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 enum class SQLStateType : uint8_t {
 	ST_01000, // {"01000", "General warning"},
 	ST_01001, // {"01001", "Cursor operation conflict"},
@@ -175,7 +175,7 @@ public:
 	// std::string sql_diag_subclass_origin;
 	// default id_diag
 	std::string sql_diag_message_text;
-	std::stack<duckdb::idx_t> stack_msg_offset;
+	std::stack<sparcdb::idx_t> stack_msg_offset;
 };
 
 struct DiagHeader {
@@ -196,7 +196,7 @@ public:
 	vector<SQLSMALLINT> vec_record_idx;
 	static const std::unordered_map<SQLINTEGER, std::string> MAP_DYNAMIC_FUNCTION;
 	static const std::set<std::string> SET_ODBC3_SUBCLASS_ORIGIN;
-	static const std::unordered_map<SQLStateType, SQLState, duckdb::EnumClassHash> MAP_ODBC_SQL_STATES;
+	static const std::unordered_map<SQLStateType, SQLState, sparcdb::EnumClassHash> MAP_ODBC_SQL_STATES;
 
 public:
 	static bool IsDiagRecordField(SQLSMALLINT diag_identifier);
@@ -204,7 +204,7 @@ public:
 	void FormatDiagnosticMessage(DiagRecord &diag_record, const std::string &data_source, const std::string &component);
 	void AddDiagRecord(DiagRecord &diag_record);
 	void AddNewRecIdx(SQLSMALLINT rec_idx);
-	duckdb::idx_t GetTotalRecords();
+	sparcdb::idx_t GetTotalRecords();
 
 	void Clean();
 
@@ -215,5 +215,5 @@ public:
 	std::string GetDiagSubclassOrigin(SQLINTEGER rec_idx);
 };
 
-} // namespace duckdb
+} // namespace sparcdb
 #endif

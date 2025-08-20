@@ -3,17 +3,17 @@
 
 #pragma once
 
-#include "duckdb_odbc.hpp"
+#include "sparcdb_odbc.hpp"
 
-namespace duckdb {
+namespace sparcdb {
 
-string GetQueryAsString(duckdb::OdbcHandleStmt *hstmt, SQLCHAR *statement_text, SQLINTEGER text_length);
-SQLRETURN FinalizeStmt(duckdb::OdbcHandleStmt *hstmt);
+string GetQueryAsString(sparcdb::OdbcHandleStmt *hstmt, SQLCHAR *statement_text, SQLINTEGER text_length);
+SQLRETURN FinalizeStmt(sparcdb::OdbcHandleStmt *hstmt);
 
-SQLRETURN BatchExecuteStmt(duckdb::OdbcHandleStmt *hstmt);
+SQLRETURN BatchExecuteStmt(sparcdb::OdbcHandleStmt *hstmt);
 SQLRETURN SingleExecuteStmt(OdbcHandleStmt *hstmt);
 
-SQLRETURN FetchStmtResult(duckdb::OdbcHandleStmt *hstmt, SQLSMALLINT fetch_orientation = SQL_FETCH_NEXT,
+SQLRETURN FetchStmtResult(sparcdb::OdbcHandleStmt *hstmt, SQLSMALLINT fetch_orientation = SQL_FETCH_NEXT,
                           SQLLEN fetch_offset = 0);
 
 SQLRETURN GetDataStmtResult(OdbcHandleStmt *hstmt, SQLUSMALLINT col_or_param_num, SQLSMALLINT target_type,
@@ -26,7 +26,7 @@ SQLRETURN BindParameterStmt(SQLHSTMT statement_handle, SQLUSMALLINT parameter_nu
                             SQLSMALLINT decimal_digits, SQLPOINTER parameter_value_ptr, SQLLEN buffer_length,
                             SQLLEN *str_len_or_ind_ptr);
 
-SQLRETURN CloseStmt(duckdb::OdbcHandleStmt *hstmt);
+SQLRETURN CloseStmt(sparcdb::OdbcHandleStmt *hstmt);
 
-} // namespace duckdb
+} // namespace sparcdb
 #endif
